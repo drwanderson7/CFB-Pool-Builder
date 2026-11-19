@@ -1,5 +1,5 @@
 // Pools that post their own lines: edge vs market, key numbers, tier hints, Sort by edge,
-// same-game warnings, game context, your record per team, and records by pick type.
+// same-game warnings, game context, full team names, and records by pick type.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { openApp, espnFeed, wait } = require('./helpers');
@@ -129,16 +129,14 @@ test('when locks force both sides into one entry, the build warns and the cards 
   assert.match(app.card(1, 'Temple +6.5').querySelector('.same-game').textContent, /Same game as Navy -3/);
 });
 
-test('each candidate shows your record on that team in this pool', async t => {
-  const saved = '2026-09-01T12:00:00.000Z';
-  const week = (id, lineups, results) => ({ id, savedAt: saved, updatedAt: saved, overlap: 3, picks: 7, lineups, entry1: lineups[0], entry2: lineups[1], results, tiers: {}, manual: null });
-  const seven = ['Temple +3', 'A1 +1', 'A2 +1', 'A3 +1', 'A4 +1', 'A5 +1', 'A6 +1'];
-  const storage = { v: 2, pools: [{ id: 'main', name: 'Pick 7', picks: 7, entries: 2, spread: 1, overlap: 3, teams: [], result: null,
-    history: [week('w1', [seven, seven], { 'Temple +3': 'W' }), week('w2', [seven.map(n => n.replace('+3', '-2')), seven.map(n => n.replace('+3', '-2'))], { 'Temple -2': 'L' }),
-      week('w3', [seven.map(n => n.replace('+3', '+10')), seven.map(n => n.replace('+3', '+10'))], { 'Temple +10': 'W' })] }], deleted: {} };
-  const app = await open(t, TEAMS, { storage });
-  assert.equal(app.row('Temple +6.5').querySelector('.team-record').textContent, 'You 2-1');
-  assert.equal(app.row('USC -9.5').querySelector('.team-record'), null);
+test('long team names are shown in full, not cut off', async t => {
+  const app = await open(t, ['North Carolina State +10.5', 'Alpha +1']);
+  const text = app.row('North Carolina State +10.5').querySelector('.name-text');
+  assert.equal(text.textContent, 'North Carolina State');
+  const css = app.window.getComputedStyle(text);
+  assert.notEqual(css.textOverflow, 'ellipsis');
+  assert.notEqual(css.whiteSpace, 'nowrap');
+  assert.equal(app.$('.team-record'), null, 'no per-team record chip');
 });
 
 test('Saved weeks shows records by pick type: favorites, underdogs, and spread size', async t => {

@@ -295,9 +295,9 @@
     .team-row[draggable="true"] { cursor: grab; }
     .team-row.dragging { opacity: .45; }
     .team-name-wrap { min-width: 0; }
-    .team-name { display: flex; align-items: baseline; gap: 5px; min-width: 0; font-weight: 800; }
-    /* Team text truncates on its own so the spread chip never gets cut off. */
-    .name-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .team-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 5px; min-width: 0; font-weight: 800; }
+    /* Full team names: long names wrap onto a second line instead of being cut off. */
+    .name-text { min-width: 0; overflow-wrap: anywhere; line-height: 1.2; }
     .spread {
       flex: none;
       padding: 1px 6px;
@@ -1080,7 +1080,6 @@
     .same-game.soft { border-color: var(--line); background: var(--panel-2); color: var(--muted); font-weight: 700; }
     .tier-hint { min-height: 24px; padding: 0 9px; border: 1px dashed var(--control-line); border-radius: 999px; background: var(--panel); color: var(--text); font-size: .7rem; font-weight: 800; cursor: pointer; }
     .tier-hint:hover { border-style: solid; background: var(--panel-2); }
-    .team-record { flex: none; align-self: center; margin-left: 6px; padding: 1px 7px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel-2); color: var(--muted); font-size: .68rem; font-weight: 800; white-space: nowrap; }
     .type-chip { display: inline-flex; padding: 3px 9px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel-2); font-size: .78rem; font-weight: 700; }
 
     /* ---------- Slimmer header ---------- */
@@ -1437,8 +1436,8 @@
           <dd>Pool number minus the market's, from your team's side. Pool Texas +7 with the market at +4.5 is a +2.5 edge (green &#9650;); pool USC -9.5 with the market at -8 is -1.5 (amber &#9660;). "Gets 3" or "gets 7" means the edge covers a key number, the margins games land on most, so it's worth more than its size; "loses 3" means the pool's number gives one up. Check lines uses ESPN's line for games in the next 7 days and runs quietly when teams load; the message lists every edge, best first.</dd>
           <dt>Sort by edge and tier hints</dt>
           <dd><strong>Sort by edge</strong> reorders teams within each tier, best edge first (teams without a line keep their order after them). A team with a big edge (2.5 points or more, counting each key number as a point) in Lean or Meh shows <strong>Try Strong</strong>; one with a big negative edge in Lean or higher shows <strong>Try Meh</strong>. Hints never change anything until you tap one, and Undo reverses it.</dd>
-          <dt>Game, same-game guard, and your record</dt>
-          <dd>Once lines are checked, each team shows its opponent and kickoff ("@" means away). If both sides of a game are on your list, each shows "Other side". Builds keep both sides of one game out of the same entry, since at most one can cover; if your locks or Min/Max force it, the build message and the pick cards warn you. "You 2-1" next to a team is your graded record on that team in this pool's saved weeks.</dd>
+          <dt>Game and same-game guard</dt>
+          <dd>Once lines are checked, each team shows its opponent and kickoff ("@" means away). If both sides of a game are on your list, each shows "Other side". Builds keep both sides of one game out of the same entry, since at most one can cover; if your locks or Min/Max force it, the build message and the pick cards warn you.</dd>
           <dt>Market-line pools</dt>
           <dd>With Lines set to Market, a moved line gets a badge on the team and its pick: green &#9650; means the number is better for your side now, amber &#9660; means worse. Use current lines in the message updates the spreads and keeps everything else; Undo reverses it.</dd>
           <dt>Keyboard (laptop)</dt>
@@ -2557,29 +2556,7 @@
         return parts.join(' \u00b7 ');
       }
 
-      // Your graded record on each team in this pool's saved builds, by team name (spread ignored).
-      function teamRecords() {
-        const map = new Map();
-        state.history.forEach(week => {
-          if (week.manual || !week.lineups) return;
-          Array.from(new Set(week.lineups.flat())).forEach(name => {
-            const g = week.results && week.results[name];
-            if (!g) return;
-            const key = splitSpread(name).team.trim().toLowerCase();
-            if (!map.has(key)) map.set(key, newTally());
-            map.get(key)[g]++;
-          });
-        });
-        return map;
-      }
-      function recordChip(records, name) {
-        const t = records.get(splitSpread(name).team.trim().toLowerCase());
-        if (!t || !tallyTotal(t)) return '';
-        return '<span class="team-record" title="Your graded picks on ' + escapeHtml(splitSpread(name).team) + ' in this pool\u2019s saved weeks (W-L' + (t.P ? '-Push' : '') + ')">You ' + recordText(t) + '</span>';
-      }
-
       function renderCandidates() {
-        const records = teamRecords();
         els.candidateEmpty.classList.toggle('hidden', state.teams.length > 0);
         els.candidateBadge.textContent = state.teams.length + (state.teams.length === 1 ? ' team' : ' teams');
         // Grouped by tier with a divider between groups, so the list reads the same way the
@@ -2598,7 +2575,7 @@
               '<div class="team-row' + (expanded ? ' expanded' : '') + '" draggable="true" data-team-id="' + escapeHtml(team.id) + '" data-source-entry="0" data-tier="' + team.tier + '">' +
                 '<div class="team-name-wrap">' +
                   '<div class="team-top-row">' +
-                    '<div class="team-name" title="' + escapeHtml(team.name) + '">' + nameHtml(team.name) + '</div>' + recordChip(records, team.name) +
+                    '<div class="team-name" title="' + escapeHtml(team.name) + '">' + nameHtml(team.name) + '</div>' +
                     '<div class="rank-arrows">' +
                       '<button type="button" class="rank-btn" data-dir="up" data-team-id="' + escapeHtml(team.id) + '"' + (i === 0 ? ' disabled' : '') + ' aria-label="Move ' + escapeHtml(team.name) + ' earlier within its tier" title="Move up within tier">▲</button>' +
                       '<button type="button" class="rank-btn" data-dir="down" data-team-id="' + escapeHtml(team.id) + '"' + (i === group.length - 1 ? ' disabled' : '') + ' aria-label="Move ' + escapeHtml(team.name) + ' later within its tier" title="Move down within tier">▼</button>' +
