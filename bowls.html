@@ -59,7 +59,7 @@ select,input[type=text]{background:#fff;border:1px solid var(--ctl);border-radiu
 .pk button.P,.pk button.V{background:var(--push);border-color:var(--pushB)}
 .pk input{width:100%;text-align:center;padding:3px}
 .bd{font-size:12px;font-weight:600;border-radius:4px;padding:1px 7px;white-space:nowrap}
-.bd.warn{background:var(--push)}.bd.live{background:var(--loss)}.bd.fin{background:#DDE2EA}.bd.W{background:var(--win)}.bd.L{background:var(--loss)}.bd.P,.bd.V{background:var(--push)}.bd.spl{background:#D6F0EE}.bd.bon{background:#DCCBFA}.pk button.bx{border-style:dashed;border-color:var(--ctl);min-height:26px;padding:1px 4px;font-size:13px}.pk button.bx.on{background:#DCCBFA;border:1px solid #A27FE0;font-weight:700}.pk button.bx:disabled:not(.on){opacity:.45}
+.bd.warn{background:var(--push)}.bd.live{background:var(--loss)}.bd.fin{background:#DDE2EA}.bd.W{background:var(--win)}.bd.L{background:var(--loss)}.bd.P,.bd.V{background:var(--push)}.bd.spl{background:#D6F0EE}.bd.bon{background:#DCCBFA}.pk button.bx{border-style:dashed;border-color:var(--ctl);min-height:26px;padding:1px 4px;font-size:13px}.pk button.bx.on{background:#DCCBFA;border:1px solid #A27FE0;font-weight:700}.pk button.bx:disabled:not(.on){opacity:.45}.nob{font-size:12px;text-align:center;min-height:26px;line-height:26px;white-space:nowrap}
 .empty{padding:26px;text-align:center}
 h2{font-size:17px;margin:20px 0 8px}h2:first-child{margin-top:0}
 .rg{padding:12px 14px;margin-bottom:10px}
@@ -157,7 +157,7 @@ function fresh(){
   const mk=(id,name,n,f)=>{const p={id,name,mode:'fixed',push:0,entries:[],g:{},picks:{}};
     for(let i=1;i<=n;i++){p.entries.push({id:'e'+i,name:'Entry '+i});p.picks['e'+i]={};}
     G.forEach(g=>p.g[g[0]]={on:f(g),hl:g[8],pts:1,ok:false});return p;};
-  return{v:1,games,pools:[mk('cfp','CFP Playoff ATS',4,g=>g[1]!=='Bowl'),mk('bowl','Bowl ATS',3,()=>true)]};
+  return{v:1,games,pools:[mk('cfp','CFP Playoff ATS',4,g=>g[1]!=='Bowl'),mk('bowl','Bowl ATS',4,()=>true)]};
 }
 let S=fresh(),warnStore=false;
 const valid=d=>d&&d.v===1&&Array.isArray(d.pools)&&d.pools.length&&d.games&&G.every(g=>d.games[g[0]]&&d.pools.every(p=>p.g&&p.g[g[0]]&&Array.isArray(p.entries)&&p.entries.length&&p.picks&&p.entries.every(e=>p.picks[e.id])));
@@ -168,7 +168,7 @@ function flat(s){
   const f={};
   Object.values(s.games).forEach(g=>{f['t|'+g.id]=g.nm?[g.a,g.aa,g.h,g.ha]:null;f['s|'+g.id]=g.man?[g.as,g.hs]:null;});
   s.pools.forEach(p=>{const k=p.id+'|';
-    f[k+'name']=p.name;f[k+'mode']=p.mode;f[k+'push']=p.push;f[k+'bonus']=p.bonus||{};f[k+'entries']=p.entries.map(e=>({id:e.id,name:e.name}));
+    f[k+'name']=p.name;f[k+'mode']=p.mode;f[k+'push']=p.push;f[k+'bonus']=p.bonus||{};f[k+'entries']=p.entries.map(e=>({id:e.id,name:e.name,...(e.nb?{nb:1}:{})}));
     order.forEach(id=>{const q=p.g[id];f[k+'on|'+id]=q.on;f[k+'ln|'+id]=[q.hl,q.ok];f[k+'pts|'+id]=q.pts;f[k+'rd|'+id]=q.rd||null;
       p.entries.forEach(e=>{const x=p.picks[e.id][id];f[k+'pk|'+e.id+'|'+id]=x&&x.s?(x.b?[x.s,x.p??null,1]:[x.s,x.p??null]):null;});});});
   for(const k in f)f[k]=JSON.stringify(f[k]);
@@ -234,9 +234,13 @@ function grade(g,pg,s,live){
 const rd=(p,id)=>p.g[id].rd||S.games[id].round;
 const cap=(p,r)=>(p.bonus||{})[r]||0;
 const rounds=p=>[...new Set(gids(p).map(id=>rd(p,id)))];
-const isB=(p,id,pk)=>!!(pk&&pk.s&&pk.b&&cap(p,rd(p,id)));
+/* Some entries play without bonus picks (e.nb). pk is always the stored pick, so its entry can be found from it. */
+const isB=(p,id,pk)=>!!(pk&&pk.s&&pk.b&&cap(p,rd(p,id))&&!p.entries.some(e=>e.nb&&p.picks[e.id][id]===pk));
+const ecap=(p,e,q)=>e.nb?0:cap(p,q);
+const elig=p=>p.entries.filter(e=>!e.nb);
+const mixed=p=>anyBonus(p)&&elig(p).length<p.entries.length;
 const bonusIn=(p,e,r)=>gids(p).filter(id=>rd(p,id)===r&&isB(p,id,p.picks[e.id][id]));
-const anyBonus=p=>rounds(p).some(r=>cap(p,r));
+const anyBonus=p=>elig(p).length>0&&rounds(p).some(r=>cap(p,r));
 const base=(p,id,pk)=>p.mode==='conf'?(pk&&pk.p!=null?pk.p:0):p.g[id].pts;
 const val=(p,id,pk)=>base(p,id,pk)*(isB(p,id,pk)?2:1);
 const ename=(p,id,e)=>esc(e.name)+(isB(p,id,p.picks[e.id][id])?' <span class="bd bon">2x</span>':'');
@@ -249,7 +253,7 @@ function tally(p,e){
     if(!x){r.max+=v;return;}
     if(x!=='V')r[x]++;
     const got=x==='W'?v:x==='P'?v*p.push:0;r.pts+=got;r.max+=got;});
-  rounds(p).forEach(q=>{const n=cap(p,q);if(!n)return;const u=bonusIn(p,e,q).length;r.bu+=u;r.bt+=n;if(u>n)r.over.push(q);
+  rounds(p).forEach(q=>{const n=ecap(p,e,q);if(!n)return;const u=bonusIn(p,e,q).length;r.bu+=u;r.bt+=n;if(u>n)r.over.push(q);
     /* an unused bonus can still double the biggest games that have not kicked off */
     gids(p).filter(id=>rd(p,id)===q&&!started(S.games[id])&&!isB(p,id,p.picks[e.id][id])).map(id=>base(p,id,p.picks[e.id][id])).sort((a,b)=>b-a).slice(0,Math.max(0,n-u)).forEach(v=>r.max+=v);});
   return r;
@@ -261,10 +265,10 @@ const stB=g=>g.st==='in'?`<span class="bd live">Live ${esc(g.det)}</span>`:g.st=
 const TABS=[['picks','Picks'],['root','Root for'],['over','Overlap'],['setup','Setup'],['help','Help']];
 const poolBar=()=>`<div class="pools" role="group" aria-label="Pool">${S.pools.map(p=>`<button class="seg" data-act="pool" data-v="${p.id}" aria-pressed="${p===P()}">${esc(p.name)} (${p.entries.length})</button>`).join('')}</div>`;
 function tiles(p){
-  const t=p.entries.map(e=>tally(p,e)),top=Math.max(...t.map(x=>x.pts)),any=t.some(x=>x.W+x.L+x.P);
-  return`<div class="tiles">${p.entries.map((e,i)=>{const x=t[i],rk=1+t.filter(y=>y.pts>x.pts).length,tie=t.filter(y=>y.pts===x.pts).length>1;
-    return`<section class="card tile"><span class="nm c${i%6}">${esc(e.name)}</span>${any?`<span class="rk">${tie?'T':''}${rk} of ${t.length}${x.pts<top?`, ${fp(top-x.pts)} back`:''}</span>`:''}
-    <div class="big">${fp(x.pts)} <small>pts</small></div><dl><dt>Record (W-L-P)</dt><dd>${x.W}-${x.L}-${x.P}</dd><dt>Max possible</dt><dd>${fp(x.max)}</dd><dt>Picks missing</dt><dd>${x.miss}</dd>${x.bt?`<dt>Bonus picks used</dt><dd>${x.bu} of ${x.bt}</dd>`:''}${x.over.length?`<dt>Too many bonus picks</dt><dd>${esc(x.over.join(', '))}</dd>`:''}${x.nopts?`<dt>Picks without points</dt><dd>${x.nopts}</dd>`:''}${x.dup.length?`<dt>Values used twice</dt><dd>${x.dup.join(', ')}</dd>`:''}</dl></section>`}).join('')}</div>`;
+  const t=p.entries.map(e=>tally(p,e)),mx=mixed(p),any=t.some(x=>x.W+x.L+x.P);
+  return`<div class="tiles">${p.entries.map((e,i)=>{const x=t[i],gr=mx?t.filter((y,j)=>!p.entries[j].nb===!e.nb):t,top=Math.max(...gr.map(y=>y.pts)),rk=1+gr.filter(y=>y.pts>x.pts).length,tie=gr.filter(y=>y.pts===x.pts).length>1;
+    return`<section class="card tile"><span class="nm c${i%6}">${esc(e.name)}</span>${any?`<span class="rk">${tie?'T':''}${rk} of ${gr.length}${x.pts<top?`, ${fp(top-x.pts)} back`:''}</span>`:''}
+    <div class="big">${fp(x.pts)} <small>pts</small></div><dl><dt>Record (W-L-P)</dt><dd>${x.W}-${x.L}-${x.P}</dd><dt>Max possible</dt><dd>${fp(x.max)}</dd><dt>Picks missing</dt><dd>${x.miss}</dd>${x.bt?`<dt>Bonus picks used</dt><dd>${x.bu} of ${x.bt}</dd>`:mx&&e.nb?'<dt>Bonus picks</dt><dd>None</dd>':''}${x.over.length?`<dt>Too many bonus picks</dt><dd>${esc(x.over.join(', '))}</dd>`:''}${x.nopts?`<dt>Picks without points</dt><dd>${x.nopts}</dd>`:''}${x.dup.length?`<dt>Values used twice</dt><dd>${x.dup.join(', ')}</dd>`:''}</dl></section>`}).join('')}</div>`;
 }
 function notes(p){
   const ids=gids(p),bad=ids.filter(id=>!p.g[id].ok&&p.g[id].hl!=null),flat=p.mode==='fixed'&&ids.every(id=>p.g[id].pts===1);
@@ -288,14 +292,14 @@ function vPicks(){
     if(d!==day){day=d;rows+=`<div class="day">${d}</div>`;}
     const lock=started(g)&&!U.unlock;
     const tm=s=>`<div class="tm"><div>${esc(nm(g,s))}</div><span>${fl(lineOf(pg,s))}</span><span>${(s==='a'?g.as:g.hs)??''}</span></div>`;
-    rows+=`<div class="row" style="--n:${n}"><div class="g">${tm('a')}${tm('h')}<div class="meta"><span>${esc(g.bowl)}, ${tfmt(g.kick)}</span>${p.mode==='fixed'?`<b class="only">${fp(pg.pts)} pt${pg.pts===1?'':'s'}</b>`:''}${stB(g)}${isSplit(p,id)?'<span class="bd spl">Split</span>':''}${bc(id)?`<span class="bd bon">2x in ${bc(id)} of ${n}</span>`:''}${!pg.ok&&pg.hl!=null?'<span class="bd warn">Check line</span>':''}</div></div>
+    rows+=`<div class="row" style="--n:${n}"><div class="g">${tm('a')}${tm('h')}<div class="meta"><span>${esc(g.bowl)}, ${tfmt(g.kick)}</span>${p.mode==='fixed'?`<b class="only">${fp(pg.pts)} pt${pg.pts===1?'':'s'}</b>`:''}${stB(g)}${isSplit(p,id)?'<span class="bd spl">Split</span>':''}${bc(id)?`<span class="bd bon">2x in ${bc(id)} of ${elig(p).length}</span>`:''}${!pg.ok&&pg.hl!=null?'<span class="bd warn">Check line</span>':''}</div></div>
     <div class="pts">${p.mode==='fixed'?fp(pg.pts):''}</div>`+
     p.entries.map(e=>{const pk=p.picks[e.id][id]||{};
       const b=s=>{const on=pk.s===s,r=on?grade(g,pg,s):null,lv=on&&g.st==='in'?grade(g,pg,s,true):null;
         const word={W:'Won',L:'Lost',P:'Push',V:'Void'}[r]||(lv?{W:'covering',L:'not covering',P:'on the number'}[lv]:'');
         return`<button class="${on?s+' '+(r||''):''}" ${lock?'disabled':''} data-act="pick" data-e="${e.id}" data-g="${id}" data-s="${s}" aria-pressed="${on}" aria-label="${esc(e.name)}: ${esc(nm(g,s))} ${fl(lineOf(pg,s))}${word?', '+word:''}" title="${esc(nm(g,s))}${word?' ('+word+')':''}">${esc(ab(g,s))}${r?' '+{W:'✓',L:'✗',P:'push',V:'void'}[r]:lv?' '+{W:'▲',L:'▼',P:'='}[lv]:''}</button>`};
-      const bn=cap(p,rd(p,id)),bo=isB(p,id,pk);
-      return`<div class="pk">${b('a')}${b('h')}${p.mode==='conf'?`<input type="text" inputmode="decimal" aria-label="${esc(e.name)} points for ${esc(g.bowl)}" placeholder="pts" ${lock||!pk.s?'disabled':''} value="${pk.p??''}" data-ch="conf" data-e="${e.id}" data-g="${id}">`:''}${bn?`<button class="bx ${bo?'on':''}" ${lock||!pk.s?'disabled':''} data-act="bonus" data-e="${e.id}" data-g="${id}" aria-pressed="${bo}" aria-label="${esc(e.name)}: bonus pick, double points, ${esc(g.bowl)}" title="${pk.s?'Bonus pick, worth double':'Pick a team first'}">${bo?'★ 2x':'2x'}</button>`:''}</div>`}).join('')+'</div>';});
+      const bn=ecap(p,e,rd(p,id)),bo=isB(p,id,pk);
+      return`<div class="pk">${b('a')}${b('h')}${p.mode==='conf'?`<input type="text" inputmode="decimal" aria-label="${esc(e.name)} points for ${esc(g.bowl)}" placeholder="pts" ${lock||!pk.s?'disabled':''} value="${pk.p??''}" data-ch="conf" data-e="${e.id}" data-g="${id}">`:''}${bn?`<button class="bx ${bo?'on':''}" ${lock||!pk.s?'disabled':''} data-act="bonus" data-e="${e.id}" data-g="${id}" aria-pressed="${bo}" aria-label="${esc(e.name)}: bonus pick, double points, ${esc(g.bowl)}" title="${pk.s?'Bonus pick, worth double':'Pick a team first'}">${bo?'★ 2x':'2x'}</button>`:e.nb&&anyBonus(p)&&cap(p,rd(p,id))?'<span class="nob">No bonus</span>':''}</div>`}).join('')+'</div>';});
   const fs=[['all','All games'],['open','Not finished'],['split','Entries split'],['miss','Missing a pick']];if(anyBonus(p))fs.push(['bon','Bonus picks']);
   return poolBar()+tiles(p)+notes(p)+`<div class="bar">${fs.map(x=>`<button class="seg" data-act="filter" data-v="${x[0]}" aria-pressed="${f===x[0]}">${x[1]}</button>`).join('')}<label><input type="checkbox" data-act="unlock" ${U.unlock?'checked':''}> Edit games that have kicked off</label>${anyBonus(p)?'':'<button class="btn" data-act="tab" data-v="setup">Set up bonus picks</button>'}</div><div id="pmsg" role="status">${U.msg?`<div class="note">${esc(U.msg)}</div>`:''}</div>
   <div class="card"><div class="row hd" style="--n:${n}"><div class="g">Game and line</div><div class="pts">Pts</div>${p.entries.map((e,i)=>`<div class="c${i%6}">${esc(e.name)}</div>`).join('')}</div>${rows||'<div class="empty">No games match this filter.</div>'}</div>`;
@@ -319,8 +323,8 @@ function vOver(){
   for(let i=0;i<E.length;i++)for(let j=i+1;j<E.length;j++){let same=0,diff=0,sw=0,bs=0;
     ids.forEach(id=>{const a=p.picks[E[i].id][id],b=p.picks[E[j].id][id];if(!a?.s||!b?.s)return;if(a.s===b.s&&isB(p,id,a)&&isB(p,id,b))bs++;const op=!closed(S.games[id]),va=val(p,id,a),vb=val(p,id,b);
       if(a.s===b.s){same++;if(op)sw+=Math.abs(va-vb);}else{diff++;if(op)sw+=Math.max(va,vb);}});
-    const l=T[i]-T[j];
-    rows.push(`<tr><td><span class="nm c${i%6}" style="padding:2px 8px;border-radius:4px">${esc(E[i].name)}</span> vs. <span class="nm c${j%6}" style="padding:2px 8px;border-radius:4px">${esc(E[j].name)}</span></td><td class="num">${same}</td><td class="num">${diff}</td><td class="num">${same+diff?Math.round(same/(same+diff)*100)+'%':'—'}</td>${AB?`<td class="num">${bs}</td>`:''}<td class="num">${fp(sw)}</td><td>${l?`${esc(E[l>0?i:j].name)} by ${fp(Math.abs(l))}`:'Tied'}</td></tr>`);}
+    const l=T[i]-T[j],apart=mixed(p)&&!E[i].nb!==!E[j].nb;
+    rows.push(`<tr><td><span class="nm c${i%6}" style="padding:2px 8px;border-radius:4px">${esc(E[i].name)}</span> vs. <span class="nm c${j%6}" style="padding:2px 8px;border-radius:4px">${esc(E[j].name)}</span></td><td class="num">${same}</td><td class="num">${diff}</td><td class="num">${same+diff?Math.round(same/(same+diff)*100)+'%':'—'}</td>${AB?`<td class="num">${E[i].nb||E[j].nb?'—':bs}</td>`:''}<td class="num">${apart?'—':fp(sw)}</td><td>${apart?'Different format':l?`${esc(E[l>0?i:j].name)} by ${fp(Math.abs(l))}`:'Tied'}</td></tr>`);}
   const full=ids.filter(id=>E.every(e=>p.picks[e.id][id]?.s)),una=full.filter(id=>!isSplit(p,id)),spl=ids.filter(id=>isSplit(p,id));
   const names=(id,s)=>E.filter(e=>p.picks[e.id][id]?.s===s).map(e=>ename(p,id,e)).join(', ');
   const worth=id=>p.mode==='fixed'?fp(p.g[id].pts):fp(E.reduce((t,e)=>t+val(p,id,p.picks[e.id][id]),0));
@@ -338,9 +342,9 @@ function vBonus(p,ids,E,stat){
   ids.forEach(id=>['a','h'].forEach(s=>{const b=E.filter(e=>isB(p,id,p.picks[e.id][id])&&p.picks[e.id][id].s===s);if(b.length)ex.push({id,s,b});}));
   ex.sort((x,y)=>closed(S.games[x.id])-closed(S.games[y.id])||y.b.length-x.b.length);
   const shared=(id,s)=>ex.find(x=>x.id===id&&x.s===s).b.length>1;
-  return`<h2>Bonus pick exposure</h2><div class="card scroll"><table><thead><tr><th>Bonus team</th><th>Doubled in</th><th>Same side, not doubled</th><th>On the other side</th><th class="num">Points riding on it</th><th>When</th></tr></thead><tbody>${ex.map(({id,s,b})=>{const g=S.games[id],pg=p.g[id],on=(q,d)=>E.filter(e=>{const k=p.picks[e.id][id];return k?.s===q&&(d===null||isB(p,id,k)===d);}),ls=x=>x.length?x.map(e=>ename(p,id,e)).join(', '):'None';
-    return`<tr><td><b>${esc(nm(g,s))} ${fl(lineOf(pg,s))}</b>${resB(grade(g,pg,s))}<br>${esc(g.bowl)}</td><td><span class="bd ${b.length>1?'bon':'fin'}">${b.length} of ${E.length} entries</span><br>${b.map(e=>esc(e.name)).join(', ')}</td><td>${ls(on(s,false))}</td><td>${ls(on(s==='a'?'h':'a',null))}</td><td class="num">${fp(on(s,null).reduce((t,e)=>t+val(p,id,p.picks[e.id][id]),0))}</td><td>${stat(id)}</td></tr>`}).join('')||'<tr><td colspan="6">No bonus picks chosen yet. Click 2x under a pick on the Picks tab.</td></tr>'}</tbody></table></div>
-  <h2>Bonus picks by round</h2><div class="card scroll"><table><thead><tr><th>Round</th>${E.map((e,i)=>`<th class="c${i%6}">${esc(e.name)}</th>`).join('')}</tr></thead><tbody>${R.map(r=>`<tr><td><b>${esc(r)}</b><br>${cap(p,r)} per entry</td>${E.map(e=>{const b=bonusIn(p,e,r);return`<td>${b.map(id=>{const g=S.games[id],s=p.picks[e.id][id].s;return`<b>${esc(ab(g,s))} ${fl(lineOf(p.g[id],s))}</b>${resB(grade(g,p.g[id],s))}${shared(id,s)?' <span class="bd bon">Shared</span>':''}`}).join('<br>')||'Not used'}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>`;
+  return`<h2>Bonus pick exposure</h2>${mixed(p)?`<p style="margin:0 0 8px">Bonus entries: ${elig(p).map(e=>esc(e.name)).join(', ')}. No bonus: ${E.filter(e=>e.nb).map(e=>esc(e.name)).join(', ')}.</p>`:''}<div class="card scroll"><table><thead><tr><th>Bonus team</th><th>Doubled in</th><th>Same side, not doubled</th><th>On the other side</th><th class="num">Points riding on it</th><th>When</th></tr></thead><tbody>${ex.map(({id,s,b})=>{const g=S.games[id],pg=p.g[id],on=(q,d)=>E.filter(e=>{const k=p.picks[e.id][id];return k?.s===q&&(d===null||isB(p,id,k)===d);}),ls=x=>x.length?x.map(e=>ename(p,id,e)).join(', '):'None';
+    return`<tr><td><b>${esc(nm(g,s))} ${fl(lineOf(pg,s))}</b>${resB(grade(g,pg,s))}<br>${esc(g.bowl)}</td><td><span class="bd ${b.length>1?'bon':'fin'}">${b.length} of ${elig(p).length} entries</span><br>${b.map(e=>esc(e.name)).join(', ')}</td><td>${ls(on(s,false))}</td><td>${ls(on(s==='a'?'h':'a',null))}</td><td class="num">${fp(on(s,null).reduce((t,e)=>t+val(p,id,p.picks[e.id][id]),0))}</td><td>${stat(id)}</td></tr>`}).join('')||'<tr><td colspan="6">No bonus picks chosen yet. Click 2x under a pick on the Picks tab.</td></tr>'}</tbody></table></div>
+  <h2>Bonus picks by round</h2><div class="card scroll"><table><thead><tr><th>Round</th>${E.map((e,i)=>e.nb?'':`<th class="c${i%6}">${esc(e.name)}</th>`).join('')}</tr></thead><tbody>${R.map(r=>`<tr><td><b>${esc(r)}</b><br>${cap(p,r)} per entry</td>${elig(p).map(e=>{const b=bonusIn(p,e,r);return`<td>${b.map(id=>{const g=S.games[id],s=p.picks[e.id][id].s;return`<b>${esc(ab(g,s))} ${fl(lineOf(p.g[id],s))}</b>${resB(grade(g,p.g[id],s))}${shared(id,s)?' <span class="bd bon">Shared</span>':''}`}).join('<br>')||'Not used'}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 function vSetup(){
   const p=P(),conf=p.mode==='conf';
@@ -352,6 +356,7 @@ function vSetup(){
   ${p.entries.length>1?`<div class="bar"><label>Fill blank picks in <select id="cto">${opt.replace(/(value="[^"]*")(?=>[^<]*<\/option><option|>[^<]*<\/option>$)/g,(m,x,i)=>i>10&&!/selected/.test(m)&&m===`value="${p.entries[1].id}"`?m+" selected":m)}</select></label><label>from <select id="cfr">${opt}</select></label><button class="btn" data-act="copy">Fill blanks</button><span id="cmsg" role="status"></span></div>`:''}</section>
   <section class="card pad"><h2>Bonus picks</h2><p style="margin:0 0 10px">Choose how many picks per entry count double in each round. Then click 2x under a pick on the Picks tab.</p>
   <div class="bar">${rounds(p).map(r=>`<label>${esc(r)} <select data-ch="bonus" data-r="${esc(r)}">${[0,1,2,3,4,5].map(n=>`<option value="${n}" ${cap(p,r)===n?'selected':''}>${n?n:'None'}</option>`).join('')}</select></label>`).join('')}</div>
+  <div class="bar" style="margin-top:12px"><b>Entries that get bonus picks</b>${p.entries.map(e=>`<label><input type="checkbox" data-ch="eb" data-e="${e.id}" ${e.nb?'':'checked'}> ${esc(e.name)}</label>`).join('')}</div>
   <p style="margin:10px 0">If your pool groups games differently, such as by week, set its rounds by date.</p>
   <div class="bar"><label>Games from <select id="rf">${dayOpts(p,0)}</select></label><label>to <select id="rt">${dayOpts(p,1)}</select></label><label>are in round <input type="text" id="rn" maxlength="30" style="width:130px"></label><button class="btn" data-act="rset">Apply</button>${gids(p).some(id=>p.g[id].rd)?'<button class="btn" data-act="rclr">Use original rounds</button>':''}</div></section>
   <section class="card"><div class="pad" style="margin:0"><h2>Lines and points</h2><p style="margin:0 0 10px">Type either team's line and the other one flips. Typing a line marks it as checked.</p><div class="bar">${!conf?`<label>Set every <select id="br">${rounds(p).map(r=>`<option>${esc(r)}</option>`).join('')}</select></label><label>game to <input type="text" id="bp" inputmode="decimal" style="width:60px" aria-label="Points"> points</label><button class="btn" data-act="bulk">Apply</button>`:''}<button class="btn" data-act="okall">Mark all lines checked</button></div></div>
@@ -364,7 +369,7 @@ function vSetup(){
 const vHelp=()=>`<section class="card pad help"><h2>Before the first kickoff</h2><ol><li>Open Setup and choose a pool at the top.</li><li>Replace the market lines with your pool's locked lines. Set the points for each game, or use "Set every ... game to" for a whole round.</li><li>Open Picks and click a team under each entry. Click it again to clear it.</li><li>Check that the top of the page says Synced, then open the same address on your phone.</li></ol>
 <h2>What each tab shows</h2><ul><li><b>Picks:</b> every entry side by side. Blue is the team listed first and orange is the team listed second, so a row with both colors is a split. Finished picks turn green (won), red (lost) or yellow (push or void). During a game ▲ means covering and ▼ means not covering.</li><li><b>Root for:</b> your points on each side of every unfinished game, for both pools.</li><li><b>Overlap:</b> how alike each pair of entries is, and which games can still move them apart.</li><li><b>Bonus pick exposure</b> (on Overlap): which teams you doubled, in how many entries, and who is on the other side. "Shared" means two or more entries doubled the same team.</li><li><b>Setup:</b> entries, lines, points, scores and backups.</li></ul>
 <h2>How the numbers work</h2><ul><li><b>Points</b> count only final games, graded on the line in Setup for that pool. Each pool keeps its own lines.</li><li><b>Max possible</b> is points earned plus everything still open. A blank pick counts until that game kicks off. It also counts unused bonus picks on the biggest games left in that round. With confidence points, only picks that have points entered count.</li><li><b>Points still separating them</b> is the most that a pair's gap can change in the unfinished games both have picked.</li></ul>
-<h2>Bonus picks</h2><ol><li>In Setup, under Bonus picks, choose how many each round has. Do this for each pool.</li><li>On the Picks tab, pick a team, then click 2x under it. A winning bonus pick earns double.</li><li>With one bonus in a round, clicking 2x on another pick moves it there, unless the first game has kicked off.</li></ol><h2>Common questions</h2><p><b>Scores are not loading.</b> Scores come from ESPN. Check your connection and click Refresh scores. You can also type both final scores in Setup, which grades the game right away and stops live updates for that game.</p><p><b>When do the later playoff games fill in?</b> A quarterfinal team fills in when its first-round game ends. Semifinal and title game teams come from ESPN, or you can type them in Setup. Lines for these games start blank because no line is posted yet.</p><p><b>I can't change a pick.</b> Picks lock at kickoff. Check "Edit games that have kicked off" on the Picks tab.</p><p><b>Where are my picks saved?</b> Online and on each device. A change on your computer shows on your phone within about 15 seconds while the page is open, and right away when you reopen it. If you lose signal, picks save on the device and sync when you are back online. If both devices change the same pick, the newest change wins.</p><p><b>It says "Sync not available".</b> The <code>/api/bowls</code> file is not deployed, or the Redis database is not connected to the Vercel project. Your changes stay on this device until sync works. Click the sync button to try again.</p><p><b>My Bowl pool leaves out a game.</b> Clear its "In pool" box in Setup.</p></section>`;
+<h2>Bonus picks</h2><ol><li>In Setup, under Bonus picks, choose how many each round has. Do this for each pool.</li><li>If only some entries get bonus picks, clear the box for the others under "Entries that get bonus picks". Entries with and without bonus picks are ranked separately, and Overlap still compares their picks.</li><li>On the Picks tab, pick a team, then click 2x under it. A winning bonus pick earns double.</li><li>With one bonus in a round, clicking 2x on another pick moves it there, unless the first game has kicked off.</li></ol><h2>Common questions</h2><p><b>Scores are not loading.</b> Scores come from ESPN. Check your connection and click Refresh scores. You can also type both final scores in Setup, which grades the game right away and stops live updates for that game.</p><p><b>When do the later playoff games fill in?</b> A quarterfinal team fills in when its first-round game ends. Semifinal and title game teams come from ESPN, or you can type them in Setup. Lines for these games start blank because no line is posted yet.</p><p><b>I can't change a pick.</b> Picks lock at kickoff. Check "Edit games that have kicked off" on the Picks tab.</p><p><b>Where are my picks saved?</b> Online and on each device. A change on your computer shows on your phone within about 15 seconds while the page is open, and right away when you reopen it. If you lose signal, picks save on the device and sync when you are back online. If both devices change the same pick, the newest change wins.</p><p><b>It says "Sync not available".</b> The <code>/api/bowls</code> file is not deployed, or the Redis database is not connected to the Vercel project. Your changes stay on this device until sync works. Click the sync button to try again.</p><p><b>My Bowl pool leaves out a game.</b> Clear its "In pool" box in Setup.</p></section>`;
 function render(){
   $('#tabs').innerHTML=TABS.map(t=>`<button role="tab" data-act="tab" data-v="${t[0]}" aria-selected="${U.tab===t[0]}">${t[1]}</button>`).join('');
   $('#m').innerHTML={picks:vPicks,root:vRoot,over:vOver,setup:vSetup,help:vHelp}[U.tab]();
@@ -379,7 +384,7 @@ document.addEventListener('click',ev=>{
   if(a==='filter')U.filter=d.v;
   if(a==='unlock')U.unlock=b.checked;
   if(a==='pick'){const g=S.games[d.g];if(started(g)&&!U.unlock){render();return;}const pk=p.picks[d.e][d.g]||{};if(pk.s===d.s)delete p.picks[d.e][d.g];else p.picks[d.e][d.g]={...pk,s:d.s};}
-  if(a==='bonus'){const g=S.games[d.g],pk=p.picks[d.e][d.g],e=p.entries.find(x=>x.id===d.e),r=rd(p,d.g),n=cap(p,r);if(!pk?.s||(started(g)&&!U.unlock)){render();return;}
+  if(a==='bonus'){const g=S.games[d.g],pk=p.picks[d.e][d.g],e=p.entries.find(x=>x.id===d.e),r=rd(p,d.g),n=cap(p,r);if(!pk?.s||!ecap(p,e,r)||(started(g)&&!U.unlock)){render();return;}
     const used=bonusIn(p,e,r);
     if(isB(p,d.g,pk))delete pk.b;
     else if(used.length<n)pk.b=1;
@@ -390,7 +395,7 @@ document.addEventListener('click',ev=>{
   if(a==='rclr')order.forEach(id=>{delete p.g[id].rd;});
   if(a==='adde'){let i=1;while(p.picks['e'+i])i++;p.entries.push({id:'e'+i,name:'Entry '+i});p.picks['e'+i]={};}
   if(a==='dele'){const e=p.entries.find(x=>x.id===d.e);if(!confirm(`Remove ${e.name} and all of its picks?`))return;p.entries=p.entries.filter(x=>x!==e);delete p.picks[e.id];}
-  if(a==='copy'){const to=$('#cto').value,fr=$('#cfr').value;if(to===fr){$('#cmsg').textContent='Choose two different entries.';return;}let n=0;gids(p).forEach(id=>{const x=p.picks[fr][id];if(x?.s&&!p.picks[to][id]?.s&&!started(S.games[id])){const y={...x};if(isB(p,id,x)&&bonusIn(p,{id:to},rd(p,id)).length>=cap(p,rd(p,id)))delete y.b;p.picks[to][id]=y;n++;}});save();$('#cmsg').textContent=`Filled ${n} pick${n===1?'':'s'}.`;return;}
+  if(a==='copy'){const to=$('#cto').value,fr=$('#cfr').value;if(to===fr){$('#cmsg').textContent='Choose two different entries.';return;}let n=0;gids(p).forEach(id=>{const x=p.picks[fr][id];if(x?.s&&!p.picks[to][id]?.s&&!started(S.games[id])){const y={...x},te=p.entries.find(e=>e.id===to);if(isB(p,id,x)&&bonusIn(p,te,rd(p,id)).length>=ecap(p,te,rd(p,id)))delete y.b;p.picks[to][id]=y;n++;}});save();$('#cmsg').textContent=`Filled ${n} pick${n===1?'':'s'}.`;return;}
   if(a==='bulk'){const v=num($('#bp').value);if(!(v>=0)){$('#bp').focus();return;}const r=$('#br').value;order.forEach(id=>{if(rd(p,id)===r)p.g[id].pts=v;});}
   if(a==='okall')gids(p).forEach(id=>{if(p.g[id].hl!=null)p.g[id].ok=true;});
   if(a==='auto'){const g=S.games[d.g];Object.assign(g,{man:false,st:'pre',as:null,hs:null});scores();}
@@ -411,6 +416,7 @@ document.addEventListener('change',ev=>{
   if(c==='pname'&&i.value.trim()){p.name=i.value.trim();}
   if(c==='ename'&&i.value.trim())p.entries.find(e=>e.id===d.e).name=i.value.trim();
   if(c==='push')p.push=Number(i.value);
+  if(c==='eb'){const e=p.entries.find(x=>x.id===d.e);if(i.checked)delete e.nb;else e.nb=1;}
   if(c==='bonus')p.bonus={...(p.bonus||{}),[d.r]:Number(i.value)};
   if(c==='mode'){p.mode=i.value;save();render();return;}
   if(c==='conf'){const pk=p.picks[d.e][d.g];if(i.value.trim()==='')delete pk.p;else if(v>=0)pk.p=v;i.value=pk.p??'';$('.tiles').outerHTML=tiles(p);}
@@ -473,6 +479,8 @@ const due=()=>Object.values(S.games).some(isDue);
 setInterval(()=>{if(!document.hidden&&due())scores(false);},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&due())scores(false);});
 try{T=JSON.parse(localStorage.getItem(KEY+'.t'))||{};}catch(e){T={};}
+/* The Bowl pool first shipped with 3 entries. Add the 4th unless the entries were already edited. */
+{const b=S.pools.find(p=>p.id==='bowl');if(b&&!T['bowl|entries']&&b.entries.length===3&&b.entries.every((e,i)=>e.name==='Entry '+(i+1))){b.entries.push({id:'e4',name:'Entry 4'});b.picks.e4=b.picks.e4||{};}}
 F=flat(S);{const z=flat(fresh());for(const k in F)if(!T[k]&&F[k]!==z[k])T[k]=1;}
 document.addEventListener('focusout',()=>setTimeout(()=>{if(later&&!typing())redraw();},0));
 $('#cloud').addEventListener('click',()=>{cloud('busy');sync();});
