@@ -855,6 +855,8 @@
     #poolPage[hidden], #betsPage[hidden], .bets-page [hidden] { display: none !important; }
     .page-tabs { display: inline-flex; gap: 4px; margin: -6px 0 18px; padding: 4px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); box-shadow: var(--shadow); max-width: 100%; }
     .page-tab { min-height: 40px; padding: 0 18px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font-weight: 800; white-space: nowrap; }
+    .page-tablist { display: contents; }
+    .page-link { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
     .page-tab:hover { color: var(--text); background: var(--panel-3); }
     .page-tab[aria-selected="true"] { background: var(--green); color: #ffffff; }
     body.on-bets .pool-only { display: none !important; }
@@ -973,7 +975,7 @@
     }
     @media (max-width: 760px) {
       .page-tabs { display: flex; width: 100%; margin-top: 0; }
-      .page-tab { flex: 1; padding: 0 10px; }
+      .page-tab { flex: 1 1 auto; padding: 0 8px; }
       .bt-stats { gap: 8px; margin-bottom: 12px; }
       .bt-stat { padding: 9px 10px; border-radius: 12px; }
       .bt-stat strong { font-size: 1.15rem; }
@@ -1131,10 +1133,13 @@
     </header>
 
     <div class="page-row">
-    <nav class="page-tabs" id="pageTabs" role="tablist" aria-label="Pages">
+    <div class="page-tabs">
+    <nav class="page-tablist" id="pageTabs" role="tablist" aria-label="Pages">
       <button class="page-tab" id="tabPool" type="button" role="tab" aria-selected="true" aria-controls="poolPage">Pool Builder</button>
       <button class="page-tab" id="tabBets" type="button" role="tab" aria-selected="false" aria-controls="betsPage" tabindex="-1">Bet Tracker</button>
     </nav>
+    <a class="page-tab page-link" id="bowlsLink" href="/bowls.html">Bowl Pick'em</a>
+    </div>
     <div class="setup-collapsed pool-only hidden" id="setupSummary" role="region" aria-label="Setup summary">
       <strong id="setupSummaryText">No teams loaded</strong>
       <button class="btn" id="setupShowBtn" type="button" aria-controls="setupSection" aria-expanded="false" aria-label="Edit teams and overlap">Edit<span class="wide-only"> teams &amp; overlap</span></button>
@@ -1450,6 +1455,8 @@
           <dd>In Saved weeks, <strong>Add a past week</strong> lets you enter a week's records without the individual picks: each entry, plus your picks that were in every entry (2/2 picks with two entries), in some of them, and in just one (1/2 picks). The entries' totals always equal the sum of each group's record times how many entries it was in (with two entries, Entry 1 + Entry 2 = 2 × the 2/2 picks + the 1/2 picks), so the last row fills itself in and you're warned if the numbers don't add up. These weeks count toward the season record of the pool you're in.</dd>
           <dt>Sync</dt>
           <dd>The pill at the top shows whether your pool setup is in step between your laptop and phone. Tap it to sync now. The Bet Tracker page has its own sync line under its buttons.</dd>
+          <dt>Bowl Pick'em</dt>
+          <dd>Opens the bowl season tracker, which compares your entries in each bowl pool. It has its own picks, sync and Help tab.</dd>
           <dt>Copy / Load setup</dt>
           <dd>Makes a backup code (or file) of your current setup that you can load on another device.</dd>
         </dl>
