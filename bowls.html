@@ -383,15 +383,15 @@ const cn=s=>{s=norm(s);return ALI[s]||s;};
 const isT=(name,t)=>{const w=cn(name);return!!t&&[t.location,t.shortDisplayName,t.displayName].some(x=>cn(x)===w);};
 const tbd=n=>/^TBD|winner$/.test(n);
 function apply(events){
-  let hit=0;
-  Object.values(S.games).forEach(g=>{
+  const miss=[];
+  Object.values(S.games).forEach(g=>{let hit=false;
     for(const ev of events){const c=ev.competitions?.[0];if(!c||Math.abs(Date.parse(ev.date)-Date.parse(g.kick))>36*36e5)continue;
       const H=c.competitors.find(x=>x.homeAway==='home'),A=c.competitors.find(x=>x.homeAway==='away');if(!H||!A)continue;
       let a=null,h=null;
       if(isT(g.h,H.team)||isT(g.a,A.team)){a=A;h=H;}else if(isT(g.h,A.team)||isT(g.a,H.team)){a=H;h=A;}
       else if(tbd(g.a)&&tbd(g.h)){const t=norm((c.notes||[]).map(n=>n.headline).join(' ')+' '+(ev.name||''));const k=g.id==='natty'?/national championship/:new RegExp(norm(g.bowl));if(k.test(t)){a=A;h=H;}}
       if(!a)continue;
-      hit++;const real=t=>t&&t.location&&!/tbd|winner|^tba/i.test(t.location+' '+(t.displayName||''));
+      hit=true;const real=t=>t&&t.location&&!/tbd|winner|^tba/i.test(t.location+' '+(t.displayName||''));
       if(tbd(g.a)&&real(a.team)){g.a=a.team.location;g.aa=a.team.abbreviation||g.a;}
       if(tbd(g.h)&&real(h.team)){g.h=h.team.location;g.ha=h.team.abbreviation||g.h;}
       const T=(ev.status||c.status||{}).type||{},n=T.name||'';
@@ -402,24 +402,33 @@ function apply(events){
       else if(T.state==='in'){g.st='in';g.as=+a.score;g.hs=+h.score;g.det=T.shortDetail||'';}
       else{g.st='pre';g.as=g.hs=null;g.det='';}
       break;}
+    if(!hit)miss.push(g);
   });
-  advance();return hit;
+  advance();return miss;
 }
+/* ESPN rejects long date ranges, so ask for one day (US Eastern) at a time. Between full loads, only days with a game under way are asked for. */
+const dayOf=k=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(k)).replace(/\D/g,'');
+const isDue=g=>!g.man&&!closed(g)&&started(g);
+async function day(d,signal){const r=await fetch('https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard?dates='+d+'&groups=80&limit=300',{signal});if(!r.ok)throw new Error('HTTP '+r.status);return(await r.json()).events||[];}
 let busy=false;
-async function scores(){
-  if(busy)return;busy=true;$('#sync').textContent='Loading scores…';
-  const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),15000);
-  try{const r=await fetch('https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard?dates=20261218-20270127&groups=80&limit=300',{signal:ctl.signal});
-    if(!r.ok)throw 0;const j=await r.json(),n=apply(j.events||[]);if(!n)throw 0;F=flat(S);store();
-    $('#sync').textContent='Scores updated '+new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+async function scores(full=true){
+  if(busy)return;busy=true;if(full)$('#sync').textContent='Loading scores…';
+  const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),20000);
+  try{const days=new Set();Object.values(S.games).forEach(g=>{if(full||isDue(g))days.add(dayOf(g.kick));});
+    const got=await Promise.allSettled([...days].map(d=>day(d,ctl.signal))),ok=got.filter(x=>x.status==='fulfilled');
+    const miss=apply(ok.flatMap(x=>x.value));
+    if(!ok.length||(full&&miss.length===G.length))throw 0;
+    F=flat(S);store();
+    const bad=full?miss.filter(g=>!(tbd(g.a)&&tbd(g.h))).length:0;
+    $('#sync').textContent='Scores updated '+new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+(bad?`, ${bad} game${bad===1?'':'s'} not found`:'');
     redraw();
   }catch(e){$('#sync').textContent='Scores could not load. Picks still work.';}
   clearTimeout(t);busy=false;
 }
-$('#ref').addEventListener('click',scores);
-const due=()=>Object.values(S.games).some(g=>!g.man&&!closed(g)&&started(g));
-setInterval(()=>{if(!document.hidden&&due())scores();},60000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&due())scores();});
+$('#ref').addEventListener('click',()=>scores());
+const due=()=>Object.values(S.games).some(isDue);
+setInterval(()=>{if(!document.hidden&&due())scores(false);},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&due())scores(false);});
 try{T=JSON.parse(localStorage.getItem(KEY+'.t'))||{};}catch(e){T={};}
 F=flat(S);{const z=flat(fresh());for(const k in F)if(!T[k]&&F[k]!==z[k])T[k]=1;}
 document.addEventListener('focusout',()=>setTimeout(()=>{if(later&&!typing())redraw();},0));
