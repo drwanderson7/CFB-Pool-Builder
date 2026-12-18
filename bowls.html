@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bowl Pick'em Tracker</title>
+<style>
+:root{--bg:#F5F6F8;--surface:#fff;--surface2:#F0F1F3;--nav:#1E2A3A;--border:#E2E4E8;--text:#1A1A2E;--blue:#2563EB;--away:#DCE7FD;--awayB:#8FB0F5;--home:#FDE6D3;--homeB:#F0AE7C;--win:#CFF0DA;--winB:#6CC78A;--loss:#FAD4D4;--lossB:#E98F8F;--push:#FBEFC4;--pushB:#DDBB55;--ctl:#8B93A1}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 'Segoe UI',system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+header{background:var(--nav);color:#fff}
+.in{max-width:1180px;margin:0 auto;padding:0 16px}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-top:12px;padding-bottom:8px}
+h1{font-size:19px;margin:0;flex:1;white-space:nowrap}
+#sync{font-size:13px}header #cloud{font-size:13px;padding:4px 10px}header #cloud.bad{background:var(--push);border-color:var(--push);color:var(--text)}
+header button{background:transparent;color:#fff;border:1px solid #66758A;border-radius:6px;padding:6px 12px}
+nav{display:flex;gap:2px;overflow-x:auto}
+header nav button{border:0;border-bottom:3px solid transparent;border-radius:0;padding:9px 14px;white-space:nowrap}
+header nav button[aria-selected=true]{border-bottom-color:#fff;font-weight:700}
+main.in{padding-top:16px;padding-bottom:48px}.in.top{padding-top:12px;padding-bottom:8px}.nm{white-space:nowrap}select{max-width:100%}.bar label{min-width:0;max-width:100%}
+.pools{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.seg{background:#fff;border:1px solid var(--ctl);border-radius:6px;padding:7px 14px}
+.seg[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:14px}
+.card{background:#fff;border:1px solid var(--border);border-radius:6px}
+.tile{padding:12px 14px;position:relative}
+.tile .nm{font-weight:600;padding:2px 9px;border-radius:5px;display:inline-block}
+.tile .big{font-size:32px;font-weight:700;line-height:1.15;margin-top:6px}
+.tile .big small{font-size:15px;font-weight:400}
+.tile .rk{position:absolute;right:12px;top:13px;font-size:13px;font-weight:600}
+.tile dl{display:grid;grid-template-columns:1fr auto;margin:6px 0 0;font-size:14px;gap:2px}
+.tile dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+.c0{background:#D6F0EE}.c1{background:#E8DFFB}.c2{background:#FBDDEB}.c3{background:#D9EBF8}.c4{background:#E6EFCB}.c5{background:#F3E3D0}
+.note{background:#FDF6DD;border:1px solid #E7D28B;border-radius:6px;padding:9px 13px;margin-bottom:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.note span{flex:1 1 260px}
+.note button,.btn{background:#fff;border:1px solid var(--ctl);border-radius:6px;padding:6px 12px}
+.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.bar{display:flex;gap:8px 16px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.bar label{display:flex;gap:6px;align-items:center}
+select,input[type=text]{background:#fff;border:1px solid var(--ctl);border-radius:5px;padding:5px 8px}
+.row{display:grid;grid-template-columns:minmax(250px,1.5fr) 54px repeat(var(--n),minmax(110px,1fr));border-top:1px solid var(--border);align-items:stretch}
+.row>div{padding:8px 10px;border-left:1px solid var(--border)}
+.row>div:first-child{border-left:0}
+.hd{border-top:0;font-weight:600;position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid var(--border);border-radius:6px 6px 0 0}
+.hd>div{overflow:hidden;text-overflow:ellipsis}
+.day{background:#E3E9F2;padding:6px 12px;font-weight:600;border-top:1px solid var(--border)}
+.meta{font-size:13px;display:flex;gap:4px 8px;flex-wrap:wrap;align-items:center}
+.tm{display:grid;grid-template-columns:1fr 50px 34px;font-weight:600;line-height:1.5}
+.tm span{text-align:right;font-variant-numeric:tabular-nums}
+.pts{font-weight:700;font-size:17px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.pts small{display:none}
+.pk{display:grid;gap:4px;align-content:center}
+.pk button{border:1px solid var(--border);background:#fff;border-radius:5px;padding:4px 6px;min-height:31px;font-size:14px;white-space:nowrap}
+.pk button:disabled{cursor:default}
+.pk button.a{background:var(--away);border-color:var(--awayB);font-weight:700}
+.pk button.h{background:var(--home);border-color:var(--homeB);font-weight:700}
+.pk button.W{background:var(--win);border-color:var(--winB)}
+.pk button.L{background:var(--loss);border-color:var(--lossB)}
+.pk button.P,.pk button.V{background:var(--push);border-color:var(--pushB)}
+.pk input{width:100%;text-align:center;padding:3px}
+.bd{font-size:12px;font-weight:600;border-radius:4px;padding:1px 7px;white-space:nowrap}
+.bd.warn{background:var(--push)}.bd.live{background:var(--loss)}.bd.fin{background:#DDE2EA}.bd.W{background:var(--win)}.bd.L{background:var(--loss)}.bd.P,.bd.V{background:var(--push)}.bd.spl{background:#E8DFFB}
+.empty{padding:26px;text-align:center}
+h2{font-size:17px;margin:20px 0 8px}h2:first-child{margin-top:0}
+.rg{padding:12px 14px;margin-bottom:10px}
+.rg .ttl{font-weight:700;font-size:16px}
+.rp{display:grid;grid-template-columns:130px 1fr 190px;gap:6px 14px;align-items:center;border-top:1px solid var(--border);margin-top:8px;padding-top:8px}
+.split{display:flex;gap:3px;min-height:40px}
+.split div{padding:4px 9px;border-radius:4px;font-size:13px;min-width:96px;overflow-wrap:anywhere}
+.split b{font-size:14px}
+.sa{background:var(--away)}.sh{background:var(--home);text-align:right}
+table{border-collapse:collapse;width:100%}
+th{text-align:left;font-weight:600;background:#E3E9F2}
+th,td{padding:7px 10px;border-bottom:1px solid var(--border)}
+tbody tr:nth-child(even){background:#F8F9FB}
+.scroll{overflow-x:auto}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.st td{padding:5px 8px}.st input[type=text]{width:58px;text-align:center}.st input.w{width:142px;text-align:left}
+.st tr.off{opacity:.55}
+.st .duo{display:grid;gap:4px}
+.ent{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.ent span{display:flex;gap:4px}.ent input{width:150px}
+.pad{padding:14px 16px;margin-bottom:14px}
+.help p,.help li{max-width:75ch}
+.only{display:none}
+@media(max-width:760px){
+ .in{padding:0 10px}
+ .row{grid-template-columns:repeat(var(--n),1fr);}
+ .row>div{border-left:0;padding:4px 4px 10px}
+ .row>div.g{grid-column:1/-1;padding:9px 10px 2px}
+ .row>.pts{display:none}
+ .hd>div.g,.hd>.pts{display:none}
+ .hd>div{font-size:13px;text-align:center;padding:7px 3px;white-space:nowrap}
+ .only{display:inline}
+ .pk button{min-height:38px;font-size:13px;padding:3px 1px}
+ .tiles{grid-template-columns:1fr 1fr;gap:8px}.tile{padding:9px 10px}.tile .big{font-size:26px}.tile .rk{position:static;display:block}
+ .tile dl{font-size:13px}
+ .rp{grid-template-columns:1fr}
+ #sync{order:3;flex:1}header #cloud{order:4}
+ header nav button{padding:9px 7px;font-size:14px}nav.in{padding:0 3px}.bar select,.bar input{min-width:0}.rp{min-width:0}
+}
+</style></head><body>
+<header><div class="in top"><h1>Bowl Pick'em Tracker</h1><span id="sync" role="status"></span><button id="cloud" title="Click to sync now">Syncing…</button><button id="ref">Refresh scores</button></div>
+<nav class="in" role="tablist" id="tabs"></nav></header>
+<main class="in" id="m"></main>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<script>
+"use strict";
+/* id, round, bowl, kickoff (UTC), away, awayAbbr, home, homeAbbr, market HOME line (12/18) */
+const G=[
+['cfp89','First Round','CFP First Round','2026-12-19T01:00Z','Indiana','IND','BYU','BYU',1.5],
+['cfp611','First Round','CFP First Round','2026-12-19T17:00Z','Iowa','IOWA','Tennessee','TENN',-4],
+['cfp512','First Round','CFP First Round','2026-12-19T20:30Z','Boise State','BSU','Texas','TEX',-17.5],
+['cfp710','First Round','CFP First Round','2026-12-20T00:30Z','Texas Tech','TTU','Miami','MIA',-7],
+['myrtle','Bowl','Myrtle Beach Bowl','2026-12-21T16:00Z','Appalachian State','APP','Middle Tennessee','MTSU',6.5],
+['potato','Bowl','Famous Idaho Potato Bowl','2026-12-21T19:30Z','Western Michigan','WMU','Texas State','TXST',-13.5],
+['pr','Bowl','Puerto Rico Bowl','2026-12-22T18:30Z','Delaware','DEL','Miami (OH)','M-OH',3],
+['cure','Bowl','Cure Bowl','2026-12-22T22:00Z','Toledo','TOL','Georgia Southern','GASO',-10.5],
+['indy','Bowl','Independence Bowl','2026-12-23T01:30Z','Arizona State','ASU','Washington','WASH',-8.5],
+['nola','Bowl','New Orleans Bowl','2026-12-23T19:00Z','Louisiana','ULL','Jacksonville State','JVST',2.5],
+['armed','Bowl','Armed Forces Bowl','2026-12-23T22:30Z','UTSA','UTSA','Air Force','AFA',-9.5],
+['poin','Bowl','Poinsettia Bowl','2026-12-24T00:30Z','Stanford','STAN','Oregon State','ORST',-2.5],
+['frisco','Bowl','Frisco Bowl','2026-12-24T02:00Z','New Mexico','UNM','Liberty','LIB',-3],
+['nmb','Bowl','New Mexico Bowl','2026-12-24T19:30Z','Tulane','TULN','Wyoming','WYO',-2.5],
+['hawaii','Bowl','Hawaii Bowl','2026-12-25T00:00Z','San Diego State','SDSU','UNLV','UNLV',-2.5],
+['pin','Bowl','Pinstripe Bowl','2026-12-26T17:00Z','Northwestern','NW','Virginia','UVA',1.5],
+['fenway','Bowl','Fenway Bowl','2026-12-26T19:00Z','Pittsburgh','PITT','James Madison','JMU',-3.5],
+['mayo','Bowl',"Duke's Mayo Bowl",'2026-12-26T20:30Z','Illinois','ILL','North Carolina','UNC',-6.5],
+['v68','Bowl','68 Ventures Bowl','2026-12-26T22:30Z','Central Michigan','CMU','Marshall','MRSH',-3.5],
+['cactus','Bowl','Cactus Bowl','2026-12-27T00:30Z','Minnesota','MINN','UCF','UCF',-3],
+['mil','Bowl','Military Bowl','2026-12-28T19:00Z','Army','ARMY','Virginia Tech','VT',-2.5],
+['holiday','Bowl','Holiday Bowl','2026-12-28T22:00Z','Duke','DUKE','Arizona','ARIZ',-5.5],
+['bham','Bowl','Birmingham Bowl','2026-12-29T19:00Z','East Carolina','ECU','South Carolina','SC',-14.5],
+['pop','Bowl','Pop-Tarts Bowl','2026-12-29T22:30Z','Oklahoma State','OKST','Clemson','CLEM',-2.5],
+['alamo','Bowl','Alamo Bowl','2026-12-30T02:00Z','Houston','HOU','Oregon','ORE',-3.5],
+['gator','Bowl','Gator Bowl','2026-12-30T16:30Z','Louisville','LOU','Auburn','AUB',-7.5],
+['music','Bowl','Music City Bowl','2026-12-30T20:00Z','Penn State','PSU','Kentucky','UK',-2.5],
+['fiesta','Quarterfinal','Fiesta Bowl','2026-12-31T00:30Z','TTU/MIA winner','TTU/MIA','Utah','UTAH',null,'cfp710'],
+['relia','Bowl','ReliaQuest Bowl','2026-12-31T17:00Z','Nebraska','NEB','Florida','FLA',-2.5],
+['sun','Bowl','Sun Bowl','2026-12-31T19:00Z','SMU','SMU','UCLA','UCLA',-4.5],
+['vegas','Bowl','Las Vegas Bowl','2026-12-31T20:45Z','Ole Miss','MISS','USC','USC',-1.5],
+['texas','Bowl','Texas Bowl','2027-01-01T00:30Z','Baylor','BAY','Missouri','MIZ',-3],
+['cotton','Quarterfinal','Cotton Bowl','2027-01-01T17:00Z','IOWA/TENN winner','IOW/TEN','Notre Dame','ND',null,'cfp611'],
+['peach','Quarterfinal','Peach Bowl','2027-01-01T21:00Z','IND/BYU winner','IND/BYU','Georgia','UGA',null,'cfp89'],
+['rose','Quarterfinal','Rose Bowl','2027-01-02T01:00Z','BSU/TEX winner','BSU/TEX','Wake Forest','WAKE',null,'cfp512'],
+['citrus','Bowl','Citrus Bowl','2027-01-02T17:00Z','Wisconsin','WIS','Oklahoma','OU',-3],
+['first','Bowl','First Responder Bowl','2027-01-02T20:30Z','Memphis','MEM','Louisiana Tech','LT',7.5],
+['arizona','Bowl','Arizona Bowl','2027-01-02T21:30Z','Ohio','OHIO','North Dakota State','NDSU',-10.5],
+['liberty','Bowl','Liberty Bowl','2027-01-03T00:30Z','Iowa State','ISU','LSU','LSU',-7],
+['orange','Semifinal','Orange Bowl','2027-01-15T00:30Z','TBD 1','TBD 1','TBD 2','TBD 2',null],
+['sugar','Semifinal','Sugar Bowl','2027-01-16T00:30Z','TBD 1','TBD 1','TBD 2','TBD 2',null],
+['natty','Championship','National Championship','2027-01-26T00:30Z','TBD 1','TBD 1','TBD 2','TBD 2',null]];
+const KEY='bowlPickem.v1',ROUNDS=['First Round','Bowl','Quarterfinal','Semifinal','Championship'];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function fresh(){
+  const games={};G.forEach(g=>games[g[0]]={id:g[0],round:g[1],bowl:g[2],kick:g[3],a:g[4],aa:g[5],h:g[6],ha:g[7],from:g[9]||null,as:null,hs:null,st:'pre',det:'',man:false});
+  const mk=(id,name,n,f)=>{const p={id,name,mode:'fixed',push:0,entries:[],g:{},picks:{}};
+    for(let i=1;i<=n;i++){p.entries.push({id:'e'+i,name:'Entry '+i});p.picks['e'+i]={};}
+    G.forEach(g=>p.g[g[0]]={on:f(g),hl:g[8],pts:1,ok:false});return p;};
+  return{v:1,games,pools:[mk('cfp','CFP Playoff ATS',4,g=>g[1]!=='Bowl'),mk('bowl','Bowl ATS',3,()=>true)]};
+}
+let S=fresh(),warnStore=false;
+const valid=d=>d&&d.v===1&&Array.isArray(d.pools)&&d.pools.length&&d.games&&G.every(g=>d.games[g[0]]&&d.pools.every(p=>p.g&&p.g[g[0]]&&Array.isArray(p.entries)&&p.entries.length&&p.picks&&p.entries.every(e=>p.picks[e.id])));
+try{const d=JSON.parse(localStorage.getItem(KEY));if(valid(d))S=d;}catch(e){}
+function store(){try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(KEY+'.t',JSON.stringify(T));warnStore=false;}catch(e){warnStore=true;}}
+/* ---- Sync between devices (/api/bowls). Each thing you can edit is one field with its own timestamp; newest wins. ---- */
+function flat(s){
+  const f={};
+  Object.values(s.games).forEach(g=>{f['t|'+g.id]=g.nm?[g.a,g.aa,g.h,g.ha]:null;f['s|'+g.id]=g.man?[g.as,g.hs]:null;});
+  s.pools.forEach(p=>{const k=p.id+'|';
+    f[k+'name']=p.name;f[k+'mode']=p.mode;f[k+'push']=p.push;f[k+'entries']=p.entries.map(e=>({id:e.id,name:e.name}));
+    order.forEach(id=>{const q=p.g[id];f[k+'on|'+id]=q.on;f[k+'ln|'+id]=[q.hl,q.ok];f[k+'pts|'+id]=q.pts;
+      p.entries.forEach(e=>{const x=p.picks[e.id][id];f[k+'pk|'+e.id+'|'+id]=x&&x.s?[x.s,x.p??null]:null;});});});
+  for(const k in f)f[k]=JSON.stringify(f[k]);
+  return f;
+}
+function put(k,v){
+  const a=k.split('|');
+  if(a[0]==='t'){const g=S.games[a[1]];if(g){g.nm=!!v;if(v)[g.a,g.aa,g.h,g.ha]=v;}return;}
+  if(a[0]==='s'){const g=S.games[a[1]];if(!g)return;if(v){[g.as,g.hs]=v;g.man=true;g.det='';g.st=g.as!=null&&g.hs!=null?'post':'pre';}else if(g.man)Object.assign(g,{man:false,st:'pre',as:null,hs:null});return;}
+  const p=S.pools.find(x=>x.id===a[0]);if(!p)return;
+  if(a[1]==='name'||a[1]==='mode'||a[1]==='push')p[a[1]]=v;
+  else if(a[1]==='entries'){if(Array.isArray(v)&&v.length){p.entries=v;v.forEach(e=>{p.picks[e.id]=p.picks[e.id]||{};});}}
+  else if(a[1]==='pk'){if(!p.picks[a[2]])p.picks[a[2]]={};if(v)p.picks[a[2]][a[3]]=v[1]==null?{s:v[0]}:{s:v[0],p:v[1]};else delete p.picks[a[2]][a[3]];}
+  else{const q=p.g[a[2]];if(!q)return;if(a[1]==='on')q.on=v;if(a[1]==='pts')q.pts=v;if(a[1]==='ln'){q.hl=v[0];q.ok=v[1];}}
+}
+let T={},F={};
+/* save() works out what you changed since last time, stamps it, and sends it */
+function save(){const n=flat(S);let c=false;for(const k in n)if(n[k]!==F[k]){T[k]=Math.max(Date.now(),(T[k]||0)+1);c=true;}F=n;store();if(c){cloud('busy');clearTimeout(pushT);pushT=setTimeout(sync,500);}}
+let pushT,syncing=false,again=false,R={},later=false;
+const CL={busy:'Syncing…',ok:'Synced',off:'Offline, saved on this device',none:'Sync not available, this device only'};
+function cloud(s){const b=$('#cloud');b.textContent=CL[s];b.classList.toggle('bad',s==='off'||s==='none');}
+const mine=()=>{const o={};for(const k in F)if(T[k]&&T[k]>(R[k]||0))o[k]=[JSON.parse(F[k]),T[k]];return o;};
+const typing=()=>{const a=document.activeElement;return!!(a&&a.matches('#m input[type=text],#m select'));};
+function redraw(){if(typing()){later=true;return;}later=false;const a=document.activeElement,d=a&&a.dataset?a.dataset:{},y=scrollY;
+  const q=d.act?`[data-act="${d.act}"]`+['v','e','g','s'].map(k=>d[k]?`[data-${k}="${d[k]}"]`:'').join(''):null;
+  render();scrollTo(0,y);if(q)$(q)?.focus({preventScroll:true});}
+function take(fields){
+  let c=false;const ks=Object.keys(fields).sort((a,b)=>/\|entries$/.test(b)-/\|entries$/.test(a));
+  /* keep anything edited while the request was in flight */
+  ks.forEach(k=>{const[v,t]=fields[k];R[k]=t;if(t>(T[k]||0)){T[k]=t;if(JSON.stringify(v)!==F[k]){put(k,v);c=true;}}});
+  if(c){advance();F=flat(S);}store();return c;
+}
+async function sync(){
+  if(location.protocol==='file:'){cloud('none');return;}
+  if(syncing){again=true;return;}
+  syncing=true;clearTimeout(pushT);
+  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),12000);
+  try{const out=mine(),has=Object.keys(out).length>0;
+    const r=await fetch('/api/bowls',has?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:out}),keepalive:JSON.stringify(out).length<50000,signal:ctl.signal}:{cache:'no-store',signal:ctl.signal});
+    if(!r.ok){cloud('none');throw 0;}
+    const j=await r.json();R={};if(take(j.fields||{}))redraw();
+    if(Object.keys(mine()).length)again=true;else cloud('ok');
+  }catch(e){if(e!==0)cloud('off');again=false;}
+  clearTimeout(tm);syncing=false;if(again){again=false;pushT=setTimeout(sync,300);}
+}
+const U={tab:'picks',pool:S.pools[0].id,filter:'all',unlock:false};
+const P=()=>S.pools.find(p=>p.id===U.pool)||S.pools[0];
+const order=G.map(g=>g[0]);
+const gids=p=>order.filter(id=>p.g[id].on).sort((x,y)=>S.games[x].kick<S.games[y].kick?-1:S.games[x].kick>S.games[y].kick?1:0);
+const fl=n=>n==null?'—':n===0?'PK':(n>0?'+':'−')+Math.abs(n);
+const fp=n=>String(Math.round(n*100)/100);
+const lineOf=(pg,s)=>pg.hl==null?null:s==='h'?pg.hl:(pg.hl===0?0:-pg.hl);
+const started=g=>g.st!=='pre'||Date.now()>=Date.parse(g.kick);
+const closed=g=>g.st==='post'||g.st==='void';
+const ab=(g,s)=>s==='a'?g.aa:g.ha, nm=(g,s)=>s==='a'?g.a:g.h;
+/* W / L / P / V(void) or null. live=true uses the current score */
+function grade(g,pg,s,live){
+  if(g.st==='void')return'V';
+  if(!(g.st==='post'||(live&&g.st==='in'))||g.as==null||g.hs==null||pg.hl==null)return null;
+  const m=s==='h'?g.hs+pg.hl-g.as:g.as-pg.hl-g.hs;return m>0?'W':m<0?'L':'P';
+}
+const val=(p,id,pk)=>p.mode==='conf'?(pk&&pk.p!=null?pk.p:0):p.g[id].pts;
+function tally(p,e){
+  const r={pts:0,max:0,W:0,L:0,P:0,miss:0,nopts:0,dup:[]},seen={};
+  gids(p).forEach(id=>{const g=S.games[id],pk=p.picks[e.id][id],has=pk&&pk.s,v=val(p,id,pk);
+    if(p.mode==='conf'&&has){if(pk.p==null)r.nopts++;else{if(seen[pk.p]&&!r.dup.includes(pk.p))r.dup.push(pk.p);seen[pk.p]=1;}}
+    if(!has){r.miss++;if(!started(g)&&p.mode==='fixed')r.max+=v;return;}
+    const x=grade(g,p.g[id],pk.s);
+    if(!x){r.max+=v;return;}
+    if(x!=='V')r[x]++;
+    const got=x==='W'?v:x==='P'?v*p.push:0;r.pts+=got;r.max+=got;});
+  return r;
+}
+const dt=k=>new Date(k);
+const tfmt=k=>dt(k).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'America/Chicago'})+' CT';
+const dfmt=k=>dt(k).toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric',timeZone:'America/Chicago'});
+const stB=g=>g.st==='in'?`<span class="bd live">Live ${esc(g.det)}</span>`:g.st==='post'?'<span class="bd fin">Final</span>':g.st==='void'?'<span class="bd warn">Canceled</span>':'';
+const TABS=[['picks','Picks'],['root','Root for'],['over','Overlap'],['setup','Setup'],['help','Help']];
+const poolBar=()=>`<div class="pools" role="group" aria-label="Pool">${S.pools.map(p=>`<button class="seg" data-act="pool" data-v="${p.id}" aria-pressed="${p===P()}">${esc(p.name)} (${p.entries.length})</button>`).join('')}</div>`;
+function tiles(p){
+  const t=p.entries.map(e=>tally(p,e)),top=Math.max(...t.map(x=>x.pts)),any=t.some(x=>x.W+x.L+x.P);
+  return`<div class="tiles">${p.entries.map((e,i)=>{const x=t[i],rk=1+t.filter(y=>y.pts>x.pts).length,tie=t.filter(y=>y.pts===x.pts).length>1;
+    return`<section class="card tile"><span class="nm c${i%6}">${esc(e.name)}</span>${any?`<span class="rk">${tie?'T':''}${rk} of ${t.length}${x.pts<top?`, ${fp(top-x.pts)} back`:''}</span>`:''}
+    <div class="big">${fp(x.pts)} <small>pts</small></div><dl><dt>Record (W-L-P)</dt><dd>${x.W}-${x.L}-${x.P}</dd><dt>Max possible</dt><dd>${fp(x.max)}</dd><dt>Picks missing</dt><dd>${x.miss}</dd>${x.nopts?`<dt>Picks without points</dt><dd>${x.nopts}</dd>`:''}${x.dup.length?`<dt>Values used twice</dt><dd>${x.dup.join(', ')}</dd>`:''}</dl></section>`}).join('')}</div>`;
+}
+function notes(p){
+  const ids=gids(p),bad=ids.filter(id=>!p.g[id].ok&&p.g[id].hl!=null),flat=p.mode==='fixed'&&ids.every(id=>p.g[id].pts===1);
+  let o='';
+  if(bad.length||flat){const t=[];if(bad.length)t.push(`${bad.length} game${bad.length>1?'s':''} still use a Dec 18 market line, not your pool's locked line.`);if(flat)t.push('Every game is worth 1 point until you set values.');
+    o+=`<div class="note"><span>${t.join(' ')}</span><button data-act="tab" data-v="setup">Go to Setup</button></div>`;}
+  if(warnStore)o+='<div class="note"><span>This browser is blocking local saving. Make sure the top of the page says Synced before you close it.</span></div>';
+  return o;
+}
+function isSplit(p,id){const s=new Set(p.entries.map(e=>p.picks[e.id][id]?.s).filter(Boolean));return s.size>1;}
+function vPicks(){
+  const p=P(),n=p.entries.length;let ids=gids(p);
+  const f=U.filter;
+  if(f==='open')ids=ids.filter(id=>!closed(S.games[id]));
+  if(f==='split')ids=ids.filter(id=>isSplit(p,id));
+  if(f==='miss')ids=ids.filter(id=>!started(S.games[id])&&p.entries.some(e=>!p.picks[e.id][id]?.s));
+  let day='',rows='';
+  ids.forEach(id=>{const g=S.games[id],pg=p.g[id],d=dfmt(g.kick);
+    if(d!==day){day=d;rows+=`<div class="day">${d}</div>`;}
+    const lock=started(g)&&!U.unlock;
+    const tm=s=>`<div class="tm"><div>${esc(nm(g,s))}</div><span>${fl(lineOf(pg,s))}</span><span>${(s==='a'?g.as:g.hs)??''}</span></div>`;
+    rows+=`<div class="row" style="--n:${n}"><div class="g">${tm('a')}${tm('h')}<div class="meta"><span>${esc(g.bowl)}, ${tfmt(g.kick)}</span>${p.mode==='fixed'?`<b class="only">${fp(pg.pts)} pt${pg.pts===1?'':'s'}</b>`:''}${stB(g)}${isSplit(p,id)?'<span class="bd spl">Split</span>':''}${!pg.ok&&pg.hl!=null?'<span class="bd warn">Check line</span>':''}</div></div>
+    <div class="pts">${p.mode==='fixed'?fp(pg.pts):''}</div>`+
+    p.entries.map(e=>{const pk=p.picks[e.id][id]||{};
+      const b=s=>{const on=pk.s===s,r=on?grade(g,pg,s):null,lv=on&&g.st==='in'?grade(g,pg,s,true):null;
+        const word={W:'Won',L:'Lost',P:'Push',V:'Void'}[r]||(lv?{W:'covering',L:'not covering',P:'on the number'}[lv]:'');
+        return`<button class="${on?s+' '+(r||''):''}" ${lock?'disabled':''} data-act="pick" data-e="${e.id}" data-g="${id}" data-s="${s}" aria-pressed="${on}" aria-label="${esc(e.name)}: ${esc(nm(g,s))} ${fl(lineOf(pg,s))}${word?', '+word:''}" title="${esc(nm(g,s))}${word?' ('+word+')':''}">${esc(ab(g,s))}${r?' '+{W:'✓',L:'✗',P:'push',V:'void'}[r]:lv?' '+{W:'▲',L:'▼',P:'='}[lv]:''}</button>`};
+      return`<div class="pk">${b('a')}${b('h')}${p.mode==='conf'?`<input type="text" inputmode="decimal" aria-label="${esc(e.name)} points for ${esc(g.bowl)}" placeholder="pts" ${lock||!pk.s?'disabled':''} value="${pk.p??''}" data-ch="conf" data-e="${e.id}" data-g="${id}">`:''}</div>`}).join('')+'</div>';});
+  const fs=[['all','All games'],['open','Not finished'],['split','Entries split'],['miss','Missing a pick']];
+  return poolBar()+tiles(p)+notes(p)+`<div class="bar">${fs.map(x=>`<button class="seg" data-act="filter" data-v="${x[0]}" aria-pressed="${f===x[0]}">${x[1]}</button>`).join('')}<label><input type="checkbox" data-act="unlock" ${U.unlock?'checked':''}> Edit games that have kicked off</label></div>
+  <div class="card"><div class="row hd" style="--n:${n}"><div class="g">Game and line</div><div class="pts">Pts</div>${p.entries.map((e,i)=>`<div class="c${i%6}">${esc(e.name)}</div>`).join('')}</div>${rows||'<div class="empty">No games match this filter.</div>'}</div>`;
+}
+function vRoot(){
+  const ids=order.slice().sort((a,b)=>S.games[a].kick<S.games[b].kick?-1:1).filter(id=>!closed(S.games[id])&&S.pools.some(p=>p.g[id].on&&p.entries.some(e=>p.picks[e.id][id]?.s)));
+  if(!ids.length)return'<div class="card empty">Make picks for an unfinished game and it will show here.</div>';
+  let day='';
+  return'<p style="margin-top:0">Every unfinished game you have a pick in, across both pools. The answer on the right is the side with more of your points on it.</p>'+ids.map(id=>{const g=S.games[id];let o='';const d=dfmt(g.kick);if(d!==day){day=d;o=`<h2>${d}</h2>`;}
+    const body=S.pools.filter(p=>p.g[id].on&&p.entries.some(e=>p.picks[e.id][id]?.s)).map(p=>{
+      const x={a:{n:0,e:[]},h:{n:0,e:[]}};
+      p.entries.forEach(e=>{const pk=p.picks[e.id][id];if(pk?.s){x[pk.s].n+=val(p,id,pk);x[pk.s].e.push(e.name);}});
+      const net=x.a.n-x.h.n,s=net>0?'a':'h',tot=x.a.n+x.h.n,pg=p.g[id];
+      const bar=q=>x[q].e.length?`<div class="s${q}" style="flex:${Math.max(x[q].n,tot*.12,.01)} 1 0"><b>${esc(ab(g,q))} ${fl(lineOf(pg,q))}: ${fp(x[q].n)} pt${x[q].n===1?'':'s'}</b><br>${esc(x[q].e.join(', '))}</div>`:'';
+      return`<div class="rp"><b>${esc(p.name)}</b><div class="split">${bar('a')}${bar('h')}</div><div>${tot===0?'No points entered yet':net?`Root for <b>${esc(nm(g,s))} ${fl(lineOf(pg,s))}</b><br>${fp(Math.abs(net))} net point${Math.abs(net)===1?'':'s'}`:'Even, no side to root for'}</div></div>`}).join('');
+    return o+`<section class="card rg"><div class="ttl">${esc(g.a)} ${g.as??''} vs. ${esc(g.h)} ${g.hs??''}</div><div class="meta"><span>${esc(g.bowl)}, ${tfmt(g.kick)}</span>${stB(g)}</div>${body}</section>`}).join('');
+}
+function vOver(){
+  const p=P(),ids=gids(p),E=p.entries,rows=[];
+  const T=E.map(e=>tally(p,e).pts);
+  for(let i=0;i<E.length;i++)for(let j=i+1;j<E.length;j++){let same=0,diff=0,sw=0;
+    ids.forEach(id=>{const a=p.picks[E[i].id][id],b=p.picks[E[j].id][id];if(!a?.s||!b?.s)return;const op=!closed(S.games[id]),va=val(p,id,a),vb=val(p,id,b);
+      if(a.s===b.s){same++;if(op)sw+=Math.abs(va-vb);}else{diff++;if(op)sw+=Math.max(va,vb);}});
+    const l=T[i]-T[j];
+    rows.push(`<tr><td><span class="nm c${i%6}" style="padding:2px 8px;border-radius:4px">${esc(E[i].name)}</span> vs. <span class="nm c${j%6}" style="padding:2px 8px;border-radius:4px">${esc(E[j].name)}</span></td><td class="num">${same}</td><td class="num">${diff}</td><td class="num">${same+diff?Math.round(same/(same+diff)*100)+'%':'—'}</td><td class="num">${fp(sw)}</td><td>${l?`${esc(E[l>0?i:j].name)} by ${fp(Math.abs(l))}`:'Tied'}</td></tr>`);}
+  const full=ids.filter(id=>E.every(e=>p.picks[e.id][id]?.s)),una=full.filter(id=>!isSplit(p,id)),spl=ids.filter(id=>isSplit(p,id));
+  const names=(id,s)=>E.filter(e=>p.picks[e.id][id]?.s===s).map(e=>esc(e.name)).join(', ');
+  const worth=id=>p.mode==='fixed'?fp(p.g[id].pts):fp(E.reduce((t,e)=>t+val(p,id,p.picks[e.id][id]),0));
+  const stat=id=>stB(S.games[id])||dfmt(S.games[id].kick).replace(/^\w+, /,'');
+  return poolBar()+`<h2>Entry against entry</h2><div class="card scroll"><table><thead><tr><th>Entries</th><th class="num">Same pick</th><th class="num">Different</th><th class="num">Overlap</th><th class="num">Points still separating them</th><th>Lead now</th></tr></thead><tbody>${rows.join('')||'<tr><td colspan="6">Add a second entry in Setup to compare.</td></tr>'}</tbody></table></div>
+  <h2>Games that separate your entries (${spl.length})</h2><div class="card scroll"><table><thead><tr><th>Game</th><th class="num">${p.mode==='fixed'?'Points':'Points riding'}</th><th>One side</th><th>Other side</th><th>When</th></tr></thead><tbody>${spl.map(id=>{const g=S.games[id],pg=p.g[id];const c=s=>{const r=grade(g,pg,s);return`<td><b>${esc(ab(g,s))} ${fl(lineOf(pg,s))}</b> ${r?`<span class="bd ${r}">${{W:'Covered',L:'Lost',P:'Push',V:'Void'}[r]}</span>`:''}<br>${names(id,s)}</td>`};return`<tr><td><b>${esc(g.a)} vs. ${esc(g.h)}</b><br>${esc(g.bowl)}</td><td class="num">${worth(id)}</td>${c('a')}${c('h')}<td>${stat(id)}</td></tr>`}).join('')||'<tr><td colspan="5">No split games yet.</td></tr>'}</tbody></table></div>
+  <h2>Games where every entry is on the same side (${una.length})</h2><div class="card scroll"><table><thead><tr><th>Game</th><th class="num">${p.mode==='fixed'?'Points per entry':'Points riding'}</th><th>All entries on</th><th>When</th></tr></thead><tbody>${una.map(id=>{const g=S.games[id],pg=p.g[id],s=p.picks[E[0].id][id].s,r=grade(g,pg,s);return`<tr><td><b>${esc(g.a)} vs. ${esc(g.h)}</b><br>${esc(g.bowl)}</td><td class="num">${worth(id)}</td><td><b>${esc(nm(g,s))} ${fl(lineOf(pg,s))}</b> ${r?`<span class="bd ${r}">${{W:'Covered',L:'Lost',P:'Push',V:'Void'}[r]}</span>`:''}</td><td>${stat(id)}</td></tr>`}).join('')||'<tr><td colspan="4">None yet.</td></tr>'}</tbody></table></div>`;
+}
+function vSetup(){
+  const p=P(),on=r=>order.some(id=>p.g[id].on&&S.games[id].round===r),conf=p.mode==='conf';
+  const opt=p.entries.map(e=>`<option value="${e.id}">${esc(e.name)}</option>`).join('');
+  return poolBar()+`<section class="card pad"><h2>Pool and entries</h2><div class="bar"><label>Pool name <input type="text" data-ch="pname" value="${esc(p.name)}"></label>
+  <label>Points <select data-ch="mode"><option value="fixed" ${!conf?'selected':''}>Set by the pool, same for every entry</option><option value="conf" ${conf?'selected':''}>Confidence points, entered per pick</option></select></label>
+  <label>A push earns <select data-ch="push"><option value="0" ${p.push===0?'selected':''}>0 points</option><option value="0.5" ${p.push===.5?'selected':''}>Half the points</option><option value="1" ${p.push===1?'selected':''}>Full points</option></select></label></div>
+  <div class="ent">${p.entries.map(e=>`<span><input type="text" aria-label="Entry name" data-ch="ename" data-e="${e.id}" value="${esc(e.name)}">${p.entries.length>1?`<button class="btn" data-act="dele" data-e="${e.id}" aria-label="Remove ${esc(e.name)}">Remove</button>`:''}</span>`).join('')}${p.entries.length<6?'<button class="btn" data-act="adde">Add entry</button>':''}</div>
+  ${p.entries.length>1?`<div class="bar"><label>Fill blank picks in <select id="cto">${opt.replace(/(value="[^"]*")(?=>[^<]*<\/option><option|>[^<]*<\/option>$)/g,(m,x,i)=>i>10&&!/selected/.test(m)&&m===`value="${p.entries[1].id}"`?m+" selected":m)}</select></label><label>from <select id="cfr">${opt}</select></label><button class="btn" data-act="copy">Fill blanks</button><span id="cmsg" role="status"></span></div>`:''}</section>
+  <section class="card"><div class="pad" style="margin:0"><h2>Lines and points</h2><p style="margin:0 0 10px">Type either team's line and the other one flips. Typing a line marks it as checked.</p><div class="bar">${!conf?`<label>Set every <select id="br">${ROUNDS.filter(on).map(r=>`<option>${r}</option>`).join('')}</select></label><label>game to <input type="text" id="bp" inputmode="decimal" style="width:60px" aria-label="Points"> points</label><button class="btn" data-act="bulk">Apply</button>`:''}<button class="btn" data-act="okall">Mark all lines checked</button></div></div>
+  <div class="scroll"><table class="st"><thead><tr><th>In pool</th><th>Game</th><th>Teams</th><th>Line</th>${conf?'':'<th>Points</th>'}<th>Line checked</th><th>Score</th></tr></thead><tbody>${order.map(id=>{const g=S.games[id],pg=p.g[id];
+    if(p.id==='cfp'&&g.round==='Bowl'&&!pg.on)return'';
+    const t=s=>`<input type="text" class="w" aria-label="Team" data-ch="team" data-g="${id}" data-s="${s}" value="${esc(nm(g,s))}">`,l=s=>`<input type="text" aria-label="${esc(nm(g,s))} line" data-ch="line" data-g="${id}" data-s="${s}" value="${lineOf(pg,s)==null?'':fl(lineOf(pg,s)).replace('−','-')}">`,sc=s=>`<input type="text" inputmode="numeric" aria-label="${esc(nm(g,s))} score" data-ch="score" data-g="${id}" data-s="${s}" value="${(s==='a'?g.as:g.hs)??''}">`;
+    return`<tr class="${pg.on?'':'off'}"><td><input type="checkbox" aria-label="Include" data-ch="on" data-g="${id}" ${pg.on?'checked':''}></td><td><b>${esc(g.bowl)}</b><br>${dfmt(g.kick).replace(/^(\w{3})\w*/,'$1')}, ${tfmt(g.kick)}${g.round==='Bowl'?'':'<br>'+g.round}</td><td><div class="duo">${t('a')}${t('h')}</div></td><td><div class="duo">${l('a')}${l('h')}</div></td>${conf?'':`<td><input type="text" inputmode="decimal" aria-label="Points" data-ch="pts" data-g="${id}" value="${pg.pts}"></td>`}<td><input type="checkbox" aria-label="Line checked" data-ch="ok" data-g="${id}" ${pg.ok?'checked':''}></td><td><div class="duo">${sc('a')}${sc('h')}</div>${g.man?`<button class="btn" style="margin-top:4px;font-size:13px;padding:3px 6px" data-act="auto" data-g="${id}">Use live score</button>`:''}</td></tr>`}).join('')}</tbody></table></div></section>
+  <section class="card pad" style="margin-top:14px"><h2>Backup</h2><div class="bar"><button class="btn" data-act="bk">Download backup</button><button class="btn" data-act="rs">Restore backup</button><span id="rmsg" role="status"></span></div></section>`;
+}
+const vHelp=()=>`<section class="card pad help"><h2>Before the first kickoff</h2><ol><li>Open Setup and choose a pool at the top.</li><li>Replace the market lines with your pool's locked lines. Set the points for each game, or use "Set every ... game to" for a whole round.</li><li>Open Picks and click a team under each entry. Click it again to clear it.</li><li>Check that the top of the page says Synced, then open the same address on your phone.</li></ol>
+<h2>What each tab shows</h2><ul><li><b>Picks:</b> every entry side by side. Blue is the team listed first and orange is the team listed second, so a row with both colors is a split. Finished picks turn green (won), red (lost) or yellow (push or void). During a game ▲ means covering and ▼ means not covering.</li><li><b>Root for:</b> your points on each side of every unfinished game, for both pools.</li><li><b>Overlap:</b> how alike each pair of entries is, and which games can still move them apart.</li><li><b>Setup:</b> entries, lines, points, scores and backups.</li></ul>
+<h2>How the numbers work</h2><ul><li><b>Points</b> count only final games, graded on the line in Setup for that pool. Each pool keeps its own lines.</li><li><b>Max possible</b> is points earned plus everything still open. A blank pick counts until that game kicks off. With confidence points, only picks that have points entered count.</li><li><b>Points still separating them</b> is the most that a pair's gap can change in the unfinished games both have picked.</li></ul>
+<h2>Common questions</h2><p><b>Scores are not loading.</b> Scores come from ESPN. Check your connection and click Refresh scores. You can also type both final scores in Setup, which grades the game right away and stops live updates for that game.</p><p><b>When do the later playoff games fill in?</b> A quarterfinal team fills in when its first-round game ends. Semifinal and title game teams come from ESPN, or you can type them in Setup. Lines for these games start blank because no line is posted yet.</p><p><b>I can't change a pick.</b> Picks lock at kickoff. Check "Edit games that have kicked off" on the Picks tab.</p><p><b>Where are my picks saved?</b> Online and on each device. A change on your computer shows on your phone within about 15 seconds while the page is open, and right away when you reopen it. If you lose signal, picks save on the device and sync when you are back online. If both devices change the same pick, the newest change wins.</p><p><b>It says "Sync not available".</b> The <code>/api/bowls</code> file is not deployed, or the Redis database is not connected to the Vercel project. Your changes stay on this device until sync works. Click the sync button to try again.</p><p><b>My Bowl pool leaves out a game.</b> Clear its "In pool" box in Setup.</p></section>`;
+function render(){
+  $('#tabs').innerHTML=TABS.map(t=>`<button role="tab" data-act="tab" data-v="${t[0]}" aria-selected="${U.tab===t[0]}">${t[1]}</button>`).join('');
+  $('#m').innerHTML={picks:vPicks,root:vRoot,over:vOver,setup:vSetup,help:vHelp}[U.tab]();
+}
+const num=s=>{s=String(s).trim().replace(/[−–]/g,'-').replace(/½/,'.5');if(/^(pk|pick|e|even)$/i.test(s))return 0;if(s===''||!/^[+-]?(\d+\.?\d*|\.\d+)$/.test(s))return NaN;return Number(s);};
+function advance(){Object.values(S.games).forEach(g=>{if(!g.from)return;const f=S.games[g.from];if(f.st==='post'&&f.as!==f.hs&&/winner$/.test(g.a)){const s=f.as>f.hs?'a':'h';g.a=nm(f,s);g.aa=ab(f,s);}});}
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,p=P(),d=b.dataset;
+  if(a==='tab'){U.tab=d.v;render();scrollTo(0,0);return;}
+  if(a==='pool')U.pool=d.v;
+  if(a==='filter')U.filter=d.v;
+  if(a==='unlock')U.unlock=b.checked;
+  if(a==='pick'){const g=S.games[d.g];if(started(g)&&!U.unlock){render();return;}const pk=p.picks[d.e][d.g]||{};if(pk.s===d.s)delete p.picks[d.e][d.g];else p.picks[d.e][d.g]={...pk,s:d.s};}
+  if(a==='adde'){let i=1;while(p.picks['e'+i])i++;p.entries.push({id:'e'+i,name:'Entry '+i});p.picks['e'+i]={};}
+  if(a==='dele'){const e=p.entries.find(x=>x.id===d.e);if(!confirm(`Remove ${e.name} and all of its picks?`))return;p.entries=p.entries.filter(x=>x!==e);delete p.picks[e.id];}
+  if(a==='copy'){const to=$('#cto').value,fr=$('#cfr').value;if(to===fr){$('#cmsg').textContent='Choose two different entries.';return;}let n=0;gids(p).forEach(id=>{const x=p.picks[fr][id];if(x?.s&&!p.picks[to][id]?.s&&!started(S.games[id])){p.picks[to][id]={...x};n++;}});save();$('#cmsg').textContent=`Filled ${n} pick${n===1?'':'s'}.`;return;}
+  if(a==='bulk'){const v=num($('#bp').value);if(!(v>=0)){$('#bp').focus();return;}const r=$('#br').value;order.forEach(id=>{if(S.games[id].round===r)p.g[id].pts=v;});}
+  if(a==='okall')gids(p).forEach(id=>{if(p.g[id].hl!=null)p.g[id].ok=true;});
+  if(a==='auto'){const g=S.games[d.g];Object.assign(g,{man:false,st:'pre',as:null,hs:null});scores();}
+  if(a==='bk'){const u=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'})),l=document.createElement('a');l.href=u;l.download='bowl-pickem-backup.json';l.click();setTimeout(()=>URL.revokeObjectURL(u),1000);return;}
+  if(a==='rs'){$('#file').click();return;}
+  const sel=a==='pick'?`[data-act=pick][data-e="${d.e}"][data-g="${d.g}"][data-s="${d.s}"]`:d.v?`[data-act="${a}"][data-v="${d.v}"]`:`[data-act="${a}"]`;
+  save();render();document.querySelector(sel)?.focus({preventScroll:true});
+});
+document.addEventListener('change',ev=>{
+  const i=ev.target,d=i.dataset,c=d.ch;if(!c)return;const p=P(),pg=d.g&&p.g[d.g],g=d.g&&S.games[d.g],v=num(i.value);
+  if(c==='line'){if(i.value.trim()===''){pg.hl=null;pg.ok=false;}else if(!isNaN(v)){pg.hl=d.s==='h'?v:(v===0?0:-v);pg.ok=true;}
+    i.closest('.duo').querySelectorAll('input').forEach(x=>{const l=lineOf(pg,x.dataset.s);x.value=l==null?'':fl(l).replace('−','-');});i.closest('tr').querySelector('[data-ch=ok]').checked=pg.ok;}
+  if(c==='pts'){if(v>=0)pg.pts=v;i.value=pg.pts;}
+  if(c==='ok')pg.ok=i.checked;
+  if(c==='on'){pg.on=i.checked;i.closest('tr').classList.toggle('off',!pg.on);}
+  if(c==='team'&&i.value.trim()){const t=i.value.trim();g.nm=true;if(d.s==='a'){g.a=t;g.aa=t.length>9?t.slice(0,8)+'.':t;}else{g.h=t;g.ha=t.length>9?t.slice(0,8)+'.':t;}}
+  if(c==='score'){const n=i.value.trim()===''?null:v;if(n===null||(Number.isInteger(n)&&n>=0)){g[d.s==='a'?'as':'hs']=n;g.man=true;g.st=g.as!=null&&g.hs!=null?'post':'pre';g.det='';advance();}else i.value=g[d.s==='a'?'as':'hs']??'';}
+  if(c==='pname'&&i.value.trim()){p.name=i.value.trim();}
+  if(c==='ename'&&i.value.trim())p.entries.find(e=>e.id===d.e).name=i.value.trim();
+  if(c==='push')p.push=Number(i.value);
+  if(c==='mode'){p.mode=i.value;save();render();return;}
+  if(c==='conf'){const pk=p.picks[d.e][d.g];if(i.value.trim()==='')delete pk.p;else if(v>=0)pk.p=v;i.value=pk.p??'';$('.tiles').outerHTML=tiles(p);}
+  save();
+});
+$('#file').addEventListener('change',async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;let d;try{d=JSON.parse(await f.text());}catch(e){}
+  if(!valid(d)){$('#rmsg').textContent='That file is not a backup from this tool. Nothing changed.';return;}
+  if(!confirm('Replace everything here with this backup?'))return;S=d;U.pool=S.pools[0].id;save();render();$('#rmsg').textContent='Backup restored.';});
+/* ---- ESPN scores ---- */
+const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const ALI={'app state':'appalachian state','middle tennessee state':'middle tennessee','pitt':'pittsburgh','mississippi':'ole miss','louisiana lafayette':'louisiana','jax state':'jacksonville state','miami ohio':'miami oh','hawai i':'hawaii','central florida':'ucf','la tech':'louisiana tech'};
+const cn=s=>{s=norm(s);return ALI[s]||s;};
+const isT=(name,t)=>{const w=cn(name);return!!t&&[t.location,t.shortDisplayName,t.displayName].some(x=>cn(x)===w);};
+const tbd=n=>/^TBD|winner$/.test(n);
+function apply(events){
+  let hit=0;
+  Object.values(S.games).forEach(g=>{
+    for(const ev of events){const c=ev.competitions?.[0];if(!c||Math.abs(Date.parse(ev.date)-Date.parse(g.kick))>36*36e5)continue;
+      const H=c.competitors.find(x=>x.homeAway==='home'),A=c.competitors.find(x=>x.homeAway==='away');if(!H||!A)continue;
+      let a=null,h=null;
+      if(isT(g.h,H.team)||isT(g.a,A.team)){a=A;h=H;}else if(isT(g.h,A.team)||isT(g.a,H.team)){a=H;h=A;}
+      else if(tbd(g.a)&&tbd(g.h)){const t=norm((c.notes||[]).map(n=>n.headline).join(' ')+' '+(ev.name||''));const k=g.id==='natty'?/national championship/:new RegExp(norm(g.bowl));if(k.test(t)){a=A;h=H;}}
+      if(!a)continue;
+      hit++;const real=t=>t&&t.location&&!/tbd|winner|^tba/i.test(t.location+' '+(t.displayName||''));
+      if(tbd(g.a)&&real(a.team)){g.a=a.team.location;g.aa=a.team.abbreviation||g.a;}
+      if(tbd(g.h)&&real(h.team)){g.h=h.team.location;g.ha=h.team.abbreviation||g.h;}
+      const T=(ev.status||c.status||{}).type||{},n=T.name||'';
+      if(!/POSTPONED/.test(n)&&c.timeValid!==false&&ev.date)g.kick=new Date(ev.date).toISOString();
+      if(g.man)break;
+      if(/CANCELED|CANCELLED|FORFEIT/.test(n)){g.st='void';g.as=g.hs=null;}
+      else if(T.state==='post'&&T.completed!==false&&!/POSTPONED/.test(n)){g.st='post';g.as=+a.score;g.hs=+h.score;g.det='';}
+      else if(T.state==='in'){g.st='in';g.as=+a.score;g.hs=+h.score;g.det=T.shortDetail||'';}
+      else{g.st='pre';g.as=g.hs=null;g.det='';}
+      break;}
+  });
+  advance();return hit;
+}
+let busy=false;
+async function scores(){
+  if(busy)return;busy=true;$('#sync').textContent='Loading scores…';
+  const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),15000);
+  try{const r=await fetch('https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard?dates=20261218-20270127&groups=80&limit=300',{signal:ctl.signal});
+    if(!r.ok)throw 0;const j=await r.json(),n=apply(j.events||[]);if(!n)throw 0;F=flat(S);store();
+    $('#sync').textContent='Scores updated '+new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+    redraw();
+  }catch(e){$('#sync').textContent='Scores could not load. Picks still work.';}
+  clearTimeout(t);busy=false;
+}
+$('#ref').addEventListener('click',scores);
+const due=()=>Object.values(S.games).some(g=>!g.man&&!closed(g)&&started(g));
+setInterval(()=>{if(!document.hidden&&due())scores();},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&due())scores();});
+try{T=JSON.parse(localStorage.getItem(KEY+'.t'))||{};}catch(e){T={};}
+F=flat(S);{const z=flat(fresh());for(const k in F)if(!T[k]&&F[k]!==z[k])T[k]=1;}
+document.addEventListener('focusout',()=>setTimeout(()=>{if(later&&!typing())redraw();},0));
+$('#cloud').addEventListener('click',()=>{cloud('busy');sync();});
+setInterval(()=>{if(!document.hidden)sync();},15000);
+addEventListener('online',()=>{sync();scores();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden||Object.keys(mine()).length)sync();});
+render();sync();scores();
+</script></body></html>
