@@ -1,22 +1,23 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bowl Pick'em Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <style>
-:root{--bg:#F5F6F8;--surface:#fff;--surface2:#F0F1F3;--nav:#1E2A3A;--border:#E2E4E8;--text:#1A1A2E;--blue:#2563EB;--away:#DCE7FD;--awayB:#8FB0F5;--home:#FDE6D3;--homeB:#F0AE7C;--win:#CFF0DA;--winB:#6CC78A;--loss:#FAD4D4;--lossB:#E98F8F;--push:#FBEFC4;--pushB:#DDBB55;--ctl:#8B93A1}
+:root{--bg:#F1F3F6;--surface:#fff;--surface2:#EBEFF4;--head:#D8DFE8;--nav:#1C1F24;--border:#CDD5DE;--text:#1A1A2E;--blue:#15803D;--sport:#E8865C;--away:#DCE7FD;--awayB:#8FB0F5;--home:#FDE6D3;--homeB:#F0AE7C;--win:#DCF3E3;--winB:#6CC78A;--loss:#FBE0DE;--lossB:#E98F8F;--push:#FBEFC9;--pushB:#DDBB55;--ctl:#6F7A8A}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 'Segoe UI',system-ui,sans-serif}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 Inter,'Segoe UI',system-ui,sans-serif}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
-:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
-header{background:var(--nav);color:#fff}
+:focus-visible{outline:3px solid #15803D;outline-offset:1px}
+header{background:var(--nav);color:#fff;border-bottom:4px solid var(--sport)}
 .in{max-width:1180px;margin:0 auto;padding:0 16px}
 .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-top:12px;padding-bottom:8px}
-h1{font-size:19px;margin:0;flex:1;white-space:nowrap}
+h1{font-size:20px;font-weight:800;letter-spacing:-.02em;margin:0;flex:1;white-space:nowrap}
 #sync{font-size:13px}header #cloud{font-size:13px;padding:4px 10px}header #cloud.bad{background:var(--push);border-color:var(--push);color:var(--text)}
-header button{background:transparent;color:#fff;border:1px solid #66758A;border-radius:6px;padding:6px 12px}
+header button{background:rgba(255,255,255,.06);color:#fff;border:1px solid rgba(255,255,255,.28);border-radius:6px;padding:6px 12px}
 nav{display:flex;gap:2px;overflow-x:auto}
 header nav button{border:0;border-bottom:3px solid transparent;border-radius:0;padding:9px 14px;white-space:nowrap}
-header nav button[aria-selected=true]{border-bottom-color:#fff;font-weight:700}
+header nav button[aria-selected=true]{border-bottom-color:#4ADE80;font-weight:700}
 .in.pages{display:flex;gap:18px;padding-top:9px;font-size:14px}.pages a{color:#fff}.in.pages{align-items:center}.pages>*{padding:3px 0}.in.top{padding-top:6px}main.in{padding-top:16px;padding-bottom:48px}.in.top{padding-bottom:8px}.nm{white-space:nowrap}select{max-width:100%}.bar label{min-width:0;max-width:100%}
 .pools{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
 .seg{background:#fff;border:1px solid var(--ctl);border-radius:6px;padding:7px 14px}
@@ -25,7 +26,7 @@ header nav button[aria-selected=true]{border-bottom-color:#fff;font-weight:700}
 .card{background:#fff;border:1px solid var(--border);border-radius:6px}
 .tile{padding:12px 14px;position:relative}
 .tile .nm{font-weight:600;padding:2px 9px;border-radius:5px;display:inline-block}
-.tile .big{font-size:32px;font-weight:700;line-height:1.15;margin-top:6px}
+.tile .big{font-variant-numeric:tabular-nums;letter-spacing:-.02em;font-size:32px;font-weight:700;line-height:1.15;margin-top:6px}
 .tile .big small{font-size:15px;font-weight:400}
 .tile .rk{position:absolute;right:12px;top:13px;font-size:13px;font-weight:600}
 .tile dl{display:grid;grid-template-columns:1fr auto;margin:6px 0 0;font-size:14px;gap:2px}
@@ -43,7 +44,7 @@ select,input[type=text]{background:#fff;border:1px solid var(--ctl);border-radiu
 .row>div:first-child{border-left:0}
 .hd{border-top:0;font-weight:600;position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid var(--border);border-radius:6px 6px 0 0}
 .hd>div{overflow:hidden;text-overflow:ellipsis}
-.day{background:#E3E9F2;padding:6px 12px;font-weight:600;border-top:1px solid var(--border)}
+.day{background:var(--surface2);padding:6px 12px;font-weight:600;border-top:1px solid var(--border)}
 .meta{font-size:13px;display:flex;gap:4px 8px;flex-wrap:wrap;align-items:center}
 .tm{display:grid;grid-template-columns:1fr 50px 34px;font-weight:600;line-height:1.5}
 .tm span{text-align:right;font-variant-numeric:tabular-nums}
@@ -59,7 +60,7 @@ select,input[type=text]{background:#fff;border:1px solid var(--ctl);border-radiu
 .pk button.P,.pk button.V{background:var(--push);border-color:var(--pushB)}
 .pk input{width:100%;text-align:center;padding:3px}
 .bd{font-size:12px;font-weight:600;border-radius:4px;padding:1px 7px;white-space:nowrap}
-.bd.warn{background:var(--push)}.bd.live{background:var(--loss)}.bd.fin{background:#DDE2EA}.bd.W{background:var(--win)}.bd.L{background:var(--loss)}.bd.P,.bd.V{background:var(--push)}.bd.spl{background:#D6F0EE}.bd.bon{background:#DCCBFA}.pk button.bx{border-style:dashed;border-color:var(--ctl);min-height:26px;padding:1px 4px;font-size:13px}.pk button.bx.on{background:#DCCBFA;border:1px solid #A27FE0;font-weight:700}.pk button.bx:disabled:not(.on){opacity:.45}.nob{font-size:12px;text-align:center;min-height:26px;line-height:26px;white-space:nowrap}
+.bd.warn{background:var(--push)}.bd.live{background:var(--loss)}.bd.fin{background:var(--surface2)}.bd.W{background:var(--win)}.bd.L{background:var(--loss)}.bd.P,.bd.V{background:var(--push)}.bd.spl{background:#D6F0EE}.bd.bon{background:#DCCBFA}.pk button.bx{border-style:dashed;border-color:var(--ctl);min-height:26px;padding:1px 4px;font-size:13px}.pk button.bx.on{background:#DCCBFA;border:1px solid #A27FE0;font-weight:700}.pk button.bx:disabled:not(.on){opacity:.45}.nob{font-size:12px;text-align:center;min-height:26px;line-height:26px;white-space:nowrap}
 .empty{padding:26px;text-align:center}
 h2{font-size:17px;margin:20px 0 8px}h2:first-child{margin-top:0}
 .rg{padding:12px 14px;margin-bottom:10px}
@@ -70,9 +71,9 @@ h2{font-size:17px;margin:20px 0 8px}h2:first-child{margin-top:0}
 .split b{font-size:14px}
 .sa{background:var(--away)}.sh{background:var(--home);text-align:right}
 table{border-collapse:collapse;width:100%}
-th{text-align:left;font-weight:600;background:#E3E9F2}
+th{text-align:left;font-weight:600;background:var(--surface2)}
 th,td{padding:7px 10px;border-bottom:1px solid var(--border)}
-tbody tr:nth-child(even){background:#F8F9FB}
+tbody tr:nth-child(even){background:#F7F8FA}th,td{border:1px solid var(--border)}
 .scroll{overflow-x:auto}
 .num{text-align:right;font-variant-numeric:tabular-nums}
 .st td{padding:5px 8px}.st input[type=text]{width:58px;text-align:center}.st input.w{width:142px;text-align:left}
@@ -98,6 +99,23 @@ tbody tr:nth-child(even){background:#F8F9FB}
  #sync{order:3;flex:1}header #cloud{order:4}
  header nav button{padding:9px 7px;font-size:14px}nav.in{padding:0 3px}.bar select,.bar input{min-width:0}.rp{min-width:0}
 }
+
+/* Drew system: charcoal block, gridlines and stripes */
+h1{font-size:30px;line-height:1.2}
+.in.pages{padding-top:14px}.in.top{padding-top:10px;padding-bottom:12px}
+header nav button{background:none;border-radius:0}header nav button:hover{border-bottom-color:rgba(255,255,255,.5)}
+header button#ref{background:none;border-color:rgba(255,255,255,.45);border-radius:8px}header #cloud:not(.bad){background:none;border-color:transparent}
+.card{border:0;border-radius:10px}.card:has(>.row){border:1px solid var(--border)}.hd{border-radius:9px 9px 0 0}
+.seg,.btn,.note button{border-color:var(--text);border-radius:8px;font-weight:600}
+.seg[aria-pressed=true]{background:var(--nav);border-color:var(--nav)}
+.note{background:var(--push);border:0;border-radius:10px}
+.tile .big{font-weight:800}
+.hd,.day{background:var(--head)}.day{font-weight:700}
+.row{background:var(--surface)}.row:not(.hd):nth-child(even){background:var(--surface2)}.card>.row:last-child{border-radius:0 0 9px 9px}
+.row.hd{background:var(--head)}
+.c0{background:#DDE8F5}.c1{background:#D6ECEB}.c2{background:#F2E0EC}.c3{background:#E6EFD6}.c4{background:#F7E1D8}.c5{background:#D8DFE8}
+th{background:var(--head)}tbody tr:nth-child(even){background:var(--surface2)}
+@media(max-width:760px){h1{font-size:24px}}
 </style></head><body>
 <header><div class="in pages"><a href="/#pool">Pool Builder</a><a href="/#bets">Bet Tracker</a><b aria-current="page">Bowl Pick'em</b></div><div class="in top"><h1>Bowl Pick'em Tracker</h1><span id="sync" role="status"></span><button id="cloud" title="Click to sync now">Syncing…</button><button id="ref">Refresh scores</button></div>
 <nav class="in" role="tablist" id="tabs"></nav></header>
